@@ -31,6 +31,18 @@ def main():
     config.set_memory_pool_limit(trt.MemoryPoolType.WORKSPACE, 1 << 30)
     if a.fp16:
         config.set_flag(trt.BuilderFlag.FP16)
+
+    # 含 -1（动态）维度的 ONNX 在 build 前必须配置 optimization profile，
+    # 否则 build_serialized_network 会抛异常。本 DLL 仅支持单一推理尺寸，
+    # 故 min=opt=max=(1,3,h,w)。
+    input_tensor = network.get_input(0)
+    if input_tensor is None:
+        raise RuntimeError("network has no input tensor")
+    profile = builder.create_optimization_profile()
+    profile.set_shape(input_tensor.name, (1, 3, a.h, a.w), (1, 3, a.h, a.w), (1, 3, a.h, a.w))
+    if config.add_optimization_profile(profile) < 0:
+        raise RuntimeError("failed to add optimization profile")
+
     engine = builder.build_serialized_network(network, config)
     if engine is None:
         raise RuntimeError("engine build failed")
