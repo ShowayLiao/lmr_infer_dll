@@ -28,6 +28,7 @@ add_library(lmr_infer SHARED
     src/kernels/preprocess.cu
     src/kernels/postprocess_mask.cu
 )
+target_compile_definitions(lmr_infer PRIVATE LMR_INFER_EXPORTS)
 target_link_libraries(lmr_infer nvinfer_11 nvonnxparser_11 cudart nppc nppig)
 
 add_executable(test_limr_dll test/test_limr_dll.cpp)
