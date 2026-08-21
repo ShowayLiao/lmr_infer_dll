@@ -13,6 +13,31 @@ extern void launchLayoutConvertNorm(uint8_t* src, float* dst, int w, int h,
 extern void launchGenerateMaskFromMap(float* d_map, uint8_t* d_mask, int w, int h,
                                       float threshold, cudaStream_t stream);
 
+namespace {
+
+// Parse (H, W) from an anomaly_map tensor whose dims are [1,1,H,W] or [1,H,W].
+// Returns false when the tensor does not match either supported contract.
+bool parseAnomalyMapDims(const nvinfer1::Dims& dims, int& out_h, int& out_w) {
+    int h = 0, w = 0;
+    if (dims.nbDims == 4) {
+        if (dims.d[0] != 1 || dims.d[1] != 1) return false;
+        h = static_cast<int>(dims.d[2]);
+        w = static_cast<int>(dims.d[3]);
+    } else if (dims.nbDims == 3) {
+        if (dims.d[0] != 1) return false;
+        h = static_cast<int>(dims.d[1]);
+        w = static_cast<int>(dims.d[2]);
+    } else {
+        return false;
+    }
+    if (h <= 0 || w <= 0) return false;
+    out_h = h;
+    out_w = w;
+    return true;
+}
+
+} // namespace
+
 struct LmrContext {
     trt::TrtEngine engine;
     cudaStream_t stream = nullptr;
@@ -33,23 +58,48 @@ extern "C" {
 
 LmrContext* lmr_create(const char* engine_path, int input_w, int input_h,
                        int model_out_w, int model_out_h, float threshold) {
-    if (!engine_path || input_w <= 0 || input_h <= 0) return nullptr;
-    LmrContext* ctx = new (std::nothrow) LmrContext();
-    if (!ctx) return nullptr;
-    ctx->input_w = input_w;
-    ctx->input_h = input_h;
-    ctx->model_out_w = model_out_w;
-    ctx->model_out_h = model_out_h;
-    ctx->threshold = threshold;
+    if (!engine_path || input_w <= 0 || input_h <= 0 ||
+        model_out_w <= 0 || model_out_h <= 0) return nullptr;
+    LmrContext* ctx = nullptr;
     try {
+        ctx = new LmrContext();
+        ctx->input_w = input_w;
+        ctx->input_h = input_h;
+        ctx->model_out_w = model_out_w;
+        ctx->model_out_h = model_out_h;
+        ctx->threshold = threshold;
+
         if (cudaStreamCreate(&ctx->stream) != cudaSuccess) { delete ctx; return nullptr; }
         if (!ctx->engine.load(engine_path, trt::Precision::FP16, input_h, input_w)) {
             cudaStreamDestroy(ctx->stream); delete ctx; return nullptr;
         }
+
+        // Validate the caller-provided sizes against the engine's actual shapes so a
+        // mismatch can never drive out-of-bounds device access downstream.
+        const nvinfer1::Dims input_dims = ctx->engine.getInputShape();
+        if (input_dims.nbDims != 4 || input_dims.d[0] != 1 || input_dims.d[1] != 3 ||
+            input_dims.d[2] != input_h || input_dims.d[3] != input_w) {
+            cudaStreamDestroy(ctx->stream); delete ctx; return nullptr;
+        }
+
         const trt::Binding* map_binding = ctx->engine.getTensorInfo("anomaly_map");
         if (!map_binding || map_binding->type != nvinfer1::DataType::kFLOAT) {
             cudaStreamDestroy(ctx->stream); delete ctx; return nullptr;
         }
+        int eng_out_h = 0, eng_out_w = 0;
+        if (!parseAnomalyMapDims(map_binding->dims, eng_out_h, eng_out_w) ||
+            eng_out_h != model_out_h || eng_out_w != model_out_w) {
+            cudaStreamDestroy(ctx->stream); delete ctx; return nullptr;
+        }
+
+        // Verify the auxiliary output tensor contracts before first use.
+        const trt::Binding* score_binding = ctx->engine.getTensorInfo("pred_score");
+        const trt::Binding* label_binding = ctx->engine.getTensorInfo("pred_label");
+        if (!score_binding || score_binding->type != nvinfer1::DataType::kFLOAT ||
+            !label_binding || label_binding->type != nvinfer1::DataType::kBOOL) {
+            cudaStreamDestroy(ctx->stream); delete ctx; return nullptr;
+        }
+
         const size_t in_bytes = (size_t)input_w * input_h * 3;
         const size_t out_pixels = (size_t)model_out_w * model_out_h;
         ctx->d_resized = make_device_buffer(in_bytes);
@@ -59,8 +109,10 @@ LmrContext* lmr_create(const char* engine_path, int input_w, int input_h,
         ctx->h_mask.resize(out_pixels);
         return ctx;
     } catch (...) {
-        if (ctx->stream) cudaStreamDestroy(ctx->stream);
-        delete ctx;
+        if (ctx) {
+            if (ctx->stream) cudaStreamDestroy(ctx->stream);
+            delete ctx;
+        }
         return nullptr;
     }
 }
@@ -96,9 +148,11 @@ int lmr_infer(LmrContext* ctx, const uint8_t* bgr, int high_w, int high_h,
         ctx->engine.infer(ctx->d_trt_input.get(), 1, s);
 
         float* d_map = (float*)ctx->engine.getBuffer("anomaly_map");
-        const size_t out_bytes = (size_t)ctx->model_out_w * ctx->model_out_h * sizeof(float);
-        if (!d_map || cudaMemcpyAsync(ctx->d_raw_anomaly_map.get(), d_map, out_bytes,
-                                      cudaMemcpyDeviceToDevice, s) != cudaSuccess) return -2;
+        const trt::Binding* map_binding = ctx->engine.getTensorInfo("anomaly_map");
+        if (!d_map || !map_binding || map_binding->size == 0) return -2;
+        const size_t out_bytes = map_binding->size;
+        if (cudaMemcpyAsync(ctx->d_raw_anomaly_map.get(), d_map, out_bytes,
+                            cudaMemcpyDeviceToDevice, s) != cudaSuccess) return -2;
         launchGenerateMaskFromMap((float*)ctx->d_raw_anomaly_map.get(),
                                   (uint8_t*)ctx->d_mask.get(),
                                   ctx->model_out_w, ctx->model_out_h, ctx->threshold, s);
@@ -125,7 +179,10 @@ int lmr_infer(LmrContext* ctx, const uint8_t* bgr, int high_w, int high_h,
 
 void lmr_destroy(LmrContext* ctx) {
     if (!ctx) return;
-    if (ctx->stream) cudaStreamDestroy(ctx->stream);
+    if (ctx->stream) {
+        cudaStreamSynchronize(ctx->stream); // best-effort; ignore failure
+        cudaStreamDestroy(ctx->stream);
+    }
     delete ctx;
 }
 
