@@ -21,6 +21,7 @@ struct LmrContext {
     float threshold = 0.5f;
     bool skip_normalization = false; // training uses ImageNet norm
     DeviceBuffer d_bgr;
+    size_t d_bgr_cap = 0; // bytes currently allocated for d_bgr (source image)
     DeviceBuffer d_resized;
     DeviceBuffer d_trt_input;
     DeviceBuffer d_raw_anomaly_map;
@@ -51,7 +52,6 @@ LmrContext* lmr_create(const char* engine_path, int input_w, int input_h,
         }
         const size_t in_bytes = (size_t)input_w * input_h * 3;
         const size_t out_pixels = (size_t)model_out_w * model_out_h;
-        ctx->d_bgr = make_device_buffer(in_bytes);
         ctx->d_resized = make_device_buffer(in_bytes);
         ctx->d_trt_input = make_device_buffer(ctx->engine.getInputSize());
         ctx->d_raw_anomaly_map = make_device_buffer(out_pixels * sizeof(float));
@@ -71,6 +71,10 @@ int lmr_infer(LmrContext* ctx, const uint8_t* bgr, int high_w, int high_h,
     try {
         cudaStream_t s = ctx->stream;
         const size_t src_bytes = (size_t)high_w * high_h * 3;
+        if (src_bytes > ctx->d_bgr_cap) {
+            ctx->d_bgr = make_device_buffer(src_bytes);
+            ctx->d_bgr_cap = src_bytes;
+        }
         if (cudaMemcpyAsync(ctx->d_bgr.get(), bgr, src_bytes,
                             cudaMemcpyHostToDevice, s) != cudaSuccess) return -2;
 
