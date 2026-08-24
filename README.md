@@ -1,10 +1,11 @@
 <div align="center">
-  <h1>🔬 lmr_infer.dll — LiMR 异常检测推理库</h1>
-  <p><b>基于 TensorRT 11 / CUDA 12 的轻量推理 DLL，输入一张图 → 输出缺陷 mask + 分数 + OK/NG 标签</b></p>
+  <h1>🔬 Limr — Anomalib 通用异常检测推理库 (lmr_infer.dll)</h1>
+  <p><b>基于 TensorRT 11 / CUDA 12 的轻量推理 DLL：兼容 Anomalib 生态，输入一张图 → 缺陷 mask + 分数 + OK/NG 标签</b></p>
   <p>
     <img src="https://img.shields.io/badge/Language-C/C++-blue.svg?style=flat-square" alt="C/C++">
     <img src="https://img.shields.io/badge/TensorRT-11.1-76b900.svg?style=flat-square" alt="TensorRT">
     <img src="https://img.shields.io/badge/CUDA-12.4-green.svg?style=flat-square" alt="CUDA">
+    <img src="https://img.shields.io/badge/Anomalib-Compatible-orange.svg?style=flat-square" alt="Anomalib">
     <img src="https://img.shields.io/badge/OpenCV-0%20dependency-red.svg?style=flat-square" alt="No OpenCV">
     <img src="https://img.shields.io/badge/Platform-Windows-0078d7.svg?style=flat-square" alt="Windows">
     <img src="https://img.shields.io/badge/Interface-C%20ABI-lightgrey.svg?style=flat-square" alt="C ABI">
@@ -15,7 +16,7 @@
 
 ## 📖 它是什么
 
-`lmr_infer.dll` 把 LiMR（Lightweight Masked Reconstruction）异常检测模型的**推理全流程**封装成一个对外只暴露 **C 接口** 的 DLL：
+`lmr_infer.dll`（品牌名 **Limr**）把 **Anomalib 生态兼容**的异常检测模型的**推理全流程**封装成一个对外只暴露 **C 接口** 的 DLL。它**不局限于 LiMR**——只要模型按 Anomalib 约定输出 `anomaly_map` / `pred_score` / `pred_label` / `pred_mask` 四类张量（LiMR、PatchCore、PaDiM、EfficientAD 等均适用），即可无缝接入：
 
 ```
 连续 BGR 图  →  NPP resize → NCHW /255 → TensorRT 引擎 → anomaly_map + pred_score + pred_label + pred_mask
@@ -206,5 +207,7 @@ HKYD 侧已通过 `cudadll.props` 链接导入库、延迟加载 `lmr_infer.dll`
 
 ## 📜 说明
 
-- 本库为华科英德（HUST HKYD）团队内部复用 + 对外分发，推导核心来自 `LiMR_cpp`，经独立编译封装为可复用 DLL。
+- 品牌名 **Limr**；二进制/接口名为 `lmr_infer.dll`（命名沿革自 LiMR，但能力是通用的）。
+- 本库为华科英德（HUST HKYD）团队内部复用 + 对外分发，推导核心来自 `LiMR_cpp`（Anomalib 生态），经独立编译封装为可复用 DLL。
+- **兼容 Anomalib 生态**：只要模型的 ONNX 输入为 NCHW BGR、输出含 `anomaly_map`（fp32 热力图）与 `pred_score` / `pred_label` / `pred_mask`（bool 分割）四类张量，即可直接使用——LiMR、PatchCore、PaDiM、EfficientAD 等均适用。
 - 开发调试记录：异常定位（双重归一化 → `skip_normalization=true`）、阈值策略（pred_mask / 可调阈值）详见 git 提交历史。
