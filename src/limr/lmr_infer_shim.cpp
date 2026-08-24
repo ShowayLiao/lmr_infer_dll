@@ -44,7 +44,7 @@ struct LmrContext {
     int input_w = 0, input_h = 0;
     int model_out_w = 0, model_out_h = 0;
     float threshold = 0.5f;
-    bool skip_normalization = false; // training uses ImageNet norm
+    bool skip_normalization = true; // model does its own mean/std internally; feed raw/255 (see MODEL_IO.md)
     DeviceBuffer d_bgr;
     size_t d_bgr_cap = 0; // bytes currently allocated for d_bgr (source image)
     DeviceBuffer d_resized;
@@ -95,8 +95,10 @@ LmrContext* lmr_create(const char* engine_path, int input_w, int input_h,
         // Verify the auxiliary output tensor contracts before first use.
         const trt::Binding* score_binding = ctx->engine.getTensorInfo("pred_score");
         const trt::Binding* label_binding = ctx->engine.getTensorInfo("pred_label");
+        const trt::Binding* pred_mask_binding = ctx->engine.getTensorInfo("pred_mask");
         if (!score_binding || score_binding->type != nvinfer1::DataType::kFLOAT ||
-            !label_binding || label_binding->type != nvinfer1::DataType::kBOOL) {
+            !label_binding || label_binding->type != nvinfer1::DataType::kBOOL ||
+            !pred_mask_binding || pred_mask_binding->type != nvinfer1::DataType::kBOOL) {
             cudaStreamDestroy(ctx->stream); delete ctx; return nullptr;
         }
 
@@ -153,12 +155,19 @@ int lmr_infer(LmrContext* ctx, const uint8_t* bgr, int high_w, int high_h,
         const size_t out_bytes = map_binding->size;
         if (cudaMemcpyAsync(ctx->d_raw_anomaly_map.get(), d_map, out_bytes,
                             cudaMemcpyDeviceToDevice, s) != cudaSuccess) return -2;
-        launchGenerateMaskFromMap((float*)ctx->d_raw_anomaly_map.get(),
-                                  (uint8_t*)ctx->d_mask.get(),
-                                  ctx->model_out_w, ctx->model_out_h, ctx->threshold, s);
+        // Prefer the model's own binary mask (pred_mask); fall back to thresholding anomaly_map.
+        uint8_t* d_pred_mask = (uint8_t*)ctx->engine.getBuffer("pred_mask");
         const size_t mask_bytes = (size_t)ctx->model_out_w * ctx->model_out_h;
-        if (cudaMemcpyAsync(ctx->h_mask.data(), ctx->d_mask.get(), mask_bytes,
-                            cudaMemcpyDeviceToHost, s) != cudaSuccess) return -2;
+        if (d_pred_mask) {
+            if (cudaMemcpyAsync(ctx->h_mask.data(), d_pred_mask, mask_bytes,
+                                cudaMemcpyDeviceToHost, s) != cudaSuccess) return -2;
+        } else {
+            launchGenerateMaskFromMap((float*)ctx->d_raw_anomaly_map.get(),
+                                      (uint8_t*)ctx->d_mask.get(),
+                                      ctx->model_out_w, ctx->model_out_h, ctx->threshold, s);
+            if (cudaMemcpyAsync(ctx->h_mask.data(), ctx->d_mask.get(), mask_bytes,
+                                cudaMemcpyDeviceToHost, s) != cudaSuccess) return -2;
+        }
 
         float* d_score = (float*)ctx->engine.getBuffer("pred_score");
         uint8_t* d_label = (uint8_t*)ctx->engine.getBuffer("pred_label");
