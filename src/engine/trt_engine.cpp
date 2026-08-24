@@ -199,9 +199,17 @@ bool TrtEngine::buildFromOnnx(const std::string& onnxPath, const std::string& en
             throw std::runtime_error("Failed to parse ONNX file: " + onnxPath);
         }
         
-        // TensorRT 10+ applies precision automatically based on network structure;
-        // explicit kFP16/kINT8 builder flags are no longer available.
-        (void)precision;
+        // Apply the requested precision explicitly. The builder defaults to FP32,
+        // so without this flag a runtime ONNX build would silently produce a
+        // lower-performance FP32 engine even though load()/lmr_create() pass FP16.
+        if (precision == Precision::FP16) {
+            config->setFlag(nvinfer1::BuilderFlag::kFP16);
+        } else if (precision == Precision::INT8) {
+            // INT8 needs a calibrator to be meaningful; the flag alone only opts
+            // into non-calibrated INT8. Kept for completeness, not used by lmr_create().
+            config->setFlag(nvinfer1::BuilderFlag::kINT8);
+        }
+        // Precision::FP32 -> keep the builder default (no flag).
         
         config->setMemoryPoolLimit(nvinfer1::MemoryPoolType::kWORKSPACE, 1U << 30);
         
@@ -234,14 +242,14 @@ bool TrtEngine::buildFromOnnx(const std::string& onnxPath, const std::string& en
                 max_c = 3;
             }
             if (input_dims.d[2] == -1) {
-                min_h = 224;
+                min_h = minSupportedSpatialSize();
                 opt_h = dynamic_input_height;
-                max_h = 448;
+                max_h = maxSupportedSpatialSize();
             }
             if (input_dims.d[3] == -1) {
-                min_w = 224;
+                min_w = minSupportedSpatialSize();
                 opt_w = dynamic_input_width;
-                max_w = 448;
+                max_w = maxSupportedSpatialSize();
             }
             
             const bool minSet = profile->setDimensions(

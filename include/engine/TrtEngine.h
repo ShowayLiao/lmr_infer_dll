@@ -44,7 +44,8 @@ public:
     ~TrtEngine();
 
     bool load(const std::string& modelPath, Precision precision = Precision::FP16,
-              int dynamic_input_height = 224, int dynamic_input_width = 224);
+              int dynamic_input_height = minSupportedSpatialSize(),
+              int dynamic_input_width = minSupportedSpatialSize());
 
     // Configure the active NCHW input size for a dynamic engine before creating a pipeline.
     bool setInputShape(int height, int width);
