@@ -45,6 +45,7 @@ struct LmrContext {
     int model_out_w = 0, model_out_h = 0;
     float threshold = 0.5f;
     bool skip_normalization = true; // model does its own mean/std internally; feed raw/255 (see MODEL_IO.md)
+    int mask_mode = 0; // 0 = model's pred_mask (fixed); 1 = threshold anomaly_map (adjustable via threshold)
     DeviceBuffer d_bgr;
     size_t d_bgr_cap = 0; // bytes currently allocated for d_bgr (source image)
     DeviceBuffer d_resized;
@@ -155,17 +156,19 @@ int lmr_infer(LmrContext* ctx, const uint8_t* bgr, int high_w, int high_h,
         const size_t out_bytes = map_binding->size;
         if (cudaMemcpyAsync(ctx->d_raw_anomaly_map.get(), d_map, out_bytes,
                             cudaMemcpyDeviceToDevice, s) != cudaSuccess) return -2;
-        // Prefer the model's own binary mask (pred_mask); fall back to thresholding anomaly_map.
-        uint8_t* d_pred_mask = (uint8_t*)ctx->engine.getBuffer("pred_mask");
+        // mask_mode 1 = threshold anomaly_map with ctx->threshold (adjustable).
+        // mask_mode 0 (default) = model's own binary mask (pred_mask), threshold fixed by the model.
         const size_t mask_bytes = (size_t)ctx->model_out_w * ctx->model_out_h;
-        if (d_pred_mask) {
-            if (cudaMemcpyAsync(ctx->h_mask.data(), d_pred_mask, mask_bytes,
-                                cudaMemcpyDeviceToHost, s) != cudaSuccess) return -2;
-        } else {
+        if (ctx->mask_mode == 1) {
             launchGenerateMaskFromMap((float*)ctx->d_raw_anomaly_map.get(),
                                       (uint8_t*)ctx->d_mask.get(),
                                       ctx->model_out_w, ctx->model_out_h, ctx->threshold, s);
             if (cudaMemcpyAsync(ctx->h_mask.data(), ctx->d_mask.get(), mask_bytes,
+                                cudaMemcpyDeviceToHost, s) != cudaSuccess) return -2;
+        } else {
+            uint8_t* d_pred_mask = (uint8_t*)ctx->engine.getBuffer("pred_mask");
+            if (!d_pred_mask) return -2;
+            if (cudaMemcpyAsync(ctx->h_mask.data(), d_pred_mask, mask_bytes,
                                 cudaMemcpyDeviceToHost, s) != cudaSuccess) return -2;
         }
 
@@ -184,6 +187,10 @@ int lmr_infer(LmrContext* ctx, const uint8_t* bgr, int high_w, int high_h,
     } catch (...) {
         return -3;
     }
+}
+
+void lmr_set_mask_mode(LmrContext* ctx, int mode) {
+    if (ctx) ctx->mask_mode = (mode == 1) ? 1 : 0;
 }
 
 void lmr_destroy(LmrContext* ctx) {

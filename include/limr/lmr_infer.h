@@ -38,6 +38,11 @@ LMR_API int lmr_infer(LmrContext* ctx,
                       uint8_t* mask_out,
                       float* score_out, int* label_out);
 
+/* Select the defect-mask source.
+   mode 0 (default): use the model's own binary mask (pred_mask); threshold is fixed by the model.
+   mode 1: threshold the anomaly_map with lmr_create's threshold (adjustable). */
+LMR_API void lmr_set_mask_mode(LmrContext* ctx, int mode);
+
 /* Destroy the context and release all GPU resources. */
 LMR_API void lmr_destroy(LmrContext* ctx);
 
