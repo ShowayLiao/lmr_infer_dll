@@ -28,6 +28,41 @@
 
 ---
 
+## 🏁 快速开始（部署步骤）
+
+拿到仓库后，按下面 5 步即可跑通。
+
+**前置要求**：Windows 10/11 + NVIDIA GPU（及对应驱动）、[CUDA 12.4](https://developer.nvidia.com/cuda-downloads)、[TensorRT 11.1](https://developer.nvidia.com/tensorrt)、Visual Studio 2022（自带 CMake ≥3.21）。
+
+1. **克隆仓库**
+   ```bash
+   git clone <仓库地址> lmr_infer_dll
+   cd lmr_infer_dll
+   ```
+
+2. **构建 DLL**（详见「构建」）
+   ```bash
+   cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DTRT_DIR=<TensorRT根目录>
+   cmake --build build --config Release --target lmr_infer
+   ```
+   产物：`build/Release/lmr_infer.dll` + `lmr_infer.lib`。
+
+3. **准备模型**（onnx 或 engine 二选一，详见「模型转换」）
+   - 直接喂 `.onnx`：首次推理时 DLL 自动构建 FP16 引擎并缓存；
+   - 或先离线预转：`python convert_onnx_to_engine.py --onnx model.onnx --out model.engine --w 224 --h 224 --fp16`。
+
+4. **冒烟测试**
+   ```bash
+   run_test.bat <path\to\model.engine>                                    # C++ 测试
+   python infer.py -e model.engine -i input.png -o out.png               # Python 示例
+   ```
+
+5. **接入你的项目**（详见「用 C++ 调用」「用 Python 调用」）
+   - C++：链接 `lmr_infer.lib` + 包含 `include/`；
+   - Python：`ctypes` 直接加载 `lmr_infer.dll`，零额外依赖。
+
+---
+
 ## 🧩 提供的接口（纯 C ABI）
 
 | 函数 | 说明 |
@@ -175,13 +210,25 @@ run_test.bat <path\to\model.engine>
 
 ## 🔄 模型转换（onnx → .engine）
 
-`.engine` 与 CUDA/TensorRT 版本强绑定，**必须在目标机器上转换**：
+`.engine` 与 CUDA/TensorRT 版本强绑定，**必须在目标机器上转换**。两种方式二选一：
+
+**方式 A：直接喂 `.onnx`（DLL 自动转换 + 缓存，推荐）**
+
+`lmr_create` 内部按文件扩展名分流：传入 `.onnx` 时自动解析并构建 **FP16** 引擎，并把结果缓存到 ONNX 同目录，下次直接复用、无需人工转换：
+
+```c
+lmr_create("model.onnx", 224, 224, 224, 224, 0.5);   // 首次构建较慢，之后走缓存
+```
+
+**方式 B：离线脚本预先转换**
 
 ```bash
 python convert_onnx_to_engine.py --onnx model.onnx --out model.engine --w 224 --h 224 --fp16
 ```
 
 生成后：`lmr_create("model.engine", 224, 224, 224, 224, 0.5)` 中的尺寸要与引擎一致。
+
+> 无论哪种方式，构建出的引擎均为 FP16。方式 A 的自动转换依赖 `nvonnxparser_11.dll`（已列在下方「运行时依赖」）。
 
 ---
 
@@ -199,15 +246,22 @@ cudart64_12.dll        nppc64_12.dll        nppig64_12.dll
 
 ---
 
-## 🏭 接入 HKYDVisionClient（示例）
-
-HKYD 侧已通过 `cudadll.props` 链接导入库、延迟加载 `lmr_infer.dll`，桥接层把 `CIppiImage` 的 R/G/B 合并成 BGR → `lmr_infer` → 回采 mask → 上采样 → OR 进缺陷图。详见 `docs/superpowers/specs/2026-08-21-limr-trt-operator-design.md`。
-
----
-
 ## 📜 说明
 
 - 品牌名 **Limr**；二进制/接口名为 `lmr_infer.dll`（命名沿革自 LiMR，但能力是通用的）。
-- 本库为华科英德（HUST HKYD）团队内部复用 + 对外分发，推导核心来自 `LiMR_cpp`（Anomalib 生态），经独立编译封装为可复用 DLL。
+- 本库推导核心来自 **[LiMR_cpp](https://github.com/ShowayLiao/LiMR_cpp)**——一个完整的、带交互页面（ImGui 面板）的异常检测平台，本 DLL 是其推理核心的独立封装，面向轻量复用。
 - **兼容 Anomalib 生态**：只要模型的 ONNX 输入为 NCHW BGR、输出含 `anomaly_map`（fp32 热力图）与 `pred_score` / `pred_label` / `pred_mask`（bool 分割）四类张量，即可直接使用——LiMR、PatchCore、PaDiM、EfficientAD 等均适用。
-- 开发调试记录：异常定位（双重归一化 → `skip_normalization=true`）、阈值策略（pred_mask / 可调阈值）详见 git 提交历史。
+
+---
+
+## ⭐ 如果对你有用
+
+如果这个项目帮到了你，欢迎 **点个 Star / 收藏**，你的支持是持续维护的动力。
+
+---
+
+## 📄 许可证
+
+本项目基于 [MIT License](./LICENSE) 开源。
+
+Copyright © 2026 Shaowei Liao
