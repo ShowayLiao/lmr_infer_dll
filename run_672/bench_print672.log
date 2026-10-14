@@ -1,0 +1,14 @@
+[INFO] Optimization profile configured
+[INFO] Engine saved to: h:\trans\limr_print_672.fp16.672x672.onnx-6d2bcc2387623278.engine (106506020 bytes)
+[INFO] Engine built from ONNX and saved to: h:\trans\limr_print_672.fp16.672x672.onnx-6d2bcc2387623278.engine
+引擎加载/构建(一次性): 110178.7 ms   掩码模式=0(pred_mask)   迭代=100 热身=20
+
+用例                     mean ms   p50 ms   min ms   p95 ms   max ms     std  说明
+--------------------------------------------------------------------------------------------------------------
+虚拟图 672x672              31.90    31.45    30.73    33.98    36.75    1.05  672x672 纯色灰度 128（虚拟图，模型原生输入尺寸，无缩放）
+真实图 672x672              31.96    31.54    30.71    34.05    35.06    1.00  672x672 breakdown_view 缩放到 672，H2D 1.29MB，无缩放
+真实图 1280x720             32.25    31.75    30.97    34.74    35.90    1.11  1280x720 blade_frame 原始尺寸，H2D 2.64MB + 缩放
+真实图 3024x3024            36.33    35.82    35.02    39.09    39.66    1.23  3024x3024 breakdown_view 原始尺寸，H2D 26.2MB + 缩放更重
+--------------------------------------------------------------------------------------------------------------
+纯调用开销下限(ctx=NULL，完全不碰 CUDA): mean 0.002 ms / p50 0.001 ms — 上面各行的真实推理耗时约为该行减去此值
+JSON -> H:\trans\lmr_infer_dll\run_672\out_print672\latency_print672.json

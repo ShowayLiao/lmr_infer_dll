@@ -1,6 +1,7 @@
 #include "engine/TrtEngine.h"
 #include <NvOnnxParser.h>
 #include <array>
+#include <chrono>
 #include <iomanip>
 #include <limits>
 #include <numeric>
@@ -48,6 +49,55 @@ std::string fileIdentityToken(const std::filesystem::path& path) {
     std::ostringstream token;
     token << std::hex << std::setfill('0') << std::setw(16) << hash;
     return token.str();
+}
+
+const char* dataTypeName(nvinfer1::DataType type) {
+    switch (type) {
+        case nvinfer1::DataType::kFLOAT: return "fp32";
+        case nvinfer1::DataType::kHALF: return "fp16";
+        case nvinfer1::DataType::kINT8: return "int8";
+        case nvinfer1::DataType::kINT32: return "int32";
+        case nvinfer1::DataType::kINT64: return "int64";
+        case nvinfer1::DataType::kBOOL: return "bool";
+        case nvinfer1::DataType::kUINT8: return "uint8";
+        case nvinfer1::DataType::kFP8: return "fp8";
+        case nvinfer1::DataType::kBF16: return "bf16";
+        case nvinfer1::DataType::kINT4: return "int4";
+        default: return "unknown";
+    }
+}
+
+std::string dimsToString(const nvinfer1::Dims& dims) {
+    std::ostringstream out;
+    out << "[";
+    for (int i = 0; i < dims.nbDims; ++i) {
+        if (i) out << ",";
+        out << dims.d[i];
+    }
+    out << "]";
+    return out.str();
+}
+
+// 20261014 Phase 3.2：把引擎的“运行时事实”打印全，供 Aux Streams 实验核对。
+// 关键点是把构建期请求的上限与引擎实际启用的辅助流数量分开记录：TensorRT 可能用到
+// 比 maxAuxStreams 更少的辅助流（网络并行度不足或它判断加速无收益），把构建参数
+// 当成实际用量会直接得出错误结论。
+void logEngineRuntimeFacts(const nvinfer1::ICudaEngine& engine, const std::string& enginePath) {
+    std::cout << "[INFO] Engine path: " << enginePath << std::endl;
+    std::cout << "[INFO] TensorRT " << NV_TENSORRT_MAJOR << "." << NV_TENSORRT_MINOR << "."
+              << NV_TENSORRT_PATCH << " (build " << NV_TENSORRT_BUILD << "), CUDA runtime "
+              << CUDART_VERSION << std::endl;
+    std::cout << "[INFO] Engine actual aux streams: " << engine.getNbAuxStreams()
+              << " (getNbAuxStreams)" << std::endl;
+    std::cout << "[INFO] Engine device memory (upper bound): "
+              << (engine.getDeviceMemorySizeV2() / 1048576.0) << " MiB" << std::endl;
+    for (int i = 0; i < engine.getNbIOTensors(); ++i) {
+        const char* name = engine.getIOTensorName(i);
+        std::cout << "[INFO]   "
+                  << (engine.getTensorIOMode(name) == nvinfer1::TensorIOMode::kINPUT ? "IN  " : "OUT ")
+                  << name << " " << dimsToString(engine.getTensorShape(name))
+                  << " " << dataTypeName(engine.getTensorDataType(name)) << std::endl;
+    }
 }
 
 } // namespace
@@ -116,7 +166,9 @@ bool TrtEngine::load(const std::string& modelPath, Precision precision,
                 std::cout << "[INFO] Cached engine does not support requested input shape; rebuilding" << std::endl;
                 clearLoadedEngine();
             }
-            return buildFromOnnx(modelPath, enginePath, precision, dynamic_input_height, dynamic_input_width);
+            // maxAuxStreams = -1：运行时自动建缓存引擎时保持 TensorRT 的默认
+            // 启发式，与本次 Aux Streams 实验之前的行为逐位一致。
+            return buildFromOnnx(modelPath, enginePath, precision, dynamic_input_height, dynamic_input_width, -1);
         } else {
             throw std::runtime_error("Unsupported model format: " + extension);
         }
@@ -161,7 +213,8 @@ bool TrtEngine::loadFromPlan(const std::string& planPath) {
             throw std::runtime_error("Failed to resolve TensorRT binding shapes");
         }
         initialized_ = true;
-        
+
+        logEngineRuntimeFacts(*engine_, planPath);
         std::cout << "[INFO] Engine loaded from: " << planPath << std::endl;
         return true;
     } catch (const std::exception& e) {
@@ -171,111 +224,148 @@ bool TrtEngine::loadFromPlan(const std::string& planPath) {
     }
 }
 
+// 20261014 Aux Streams 对照实验：把“构建”这一半单独抽出来，构建参数一字未改，
+// 只多一个 maxAuxStreams 开关。这样 tools/limr_aux_builder.cpp 可以在不建推理上下文、
+// 不占 GPU 缓冲的前提下离线建引擎，而 A0–A3 与运行时构建走的是同一段代码，
+// 精度/Profile/workspace 不可能在对照组之间漂移。
+std::unique_ptr<nvinfer1::IHostMemory>
+TrtEngine::buildSerializedNetwork(const std::string& onnxPath, Precision precision,
+                                  int dynamic_input_height, int dynamic_input_width,
+                                  int maxAuxStreams, Logger& logger) {
+    auto builder = std::unique_ptr<nvinfer1::IBuilder>(nvinfer1::createInferBuilder(logger));
+    if (!builder) {
+        throw std::runtime_error("Failed to create builder");
+    }
+
+    auto network = std::unique_ptr<nvinfer1::INetworkDefinition>(builder->createNetworkV2(0));
+    if (!network) {
+        throw std::runtime_error("Failed to create network");
+    }
+
+    auto config = std::unique_ptr<nvinfer1::IBuilderConfig>(builder->createBuilderConfig());
+    if (!config) {
+        throw std::runtime_error("Failed to create builder config");
+    }
+
+    auto parser = std::unique_ptr<nvonnxparser::IParser>(nvonnxparser::createParser(*network, logger));
+    if (!parser) {
+        throw std::runtime_error("Failed to create ONNX parser");
+    }
+
+    if (!parser->parseFromFile(onnxPath.c_str(), static_cast<int>(nvinfer1::ILogger::Severity::kINFO))) {
+        throw std::runtime_error("Failed to parse ONNX file: " + onnxPath);
+    }
+
+    // Apply the requested precision explicitly. The builder defaults to FP32,
+    // so without this flag a runtime ONNX build would silently produce a
+    // lower-performance FP32 engine even though load()/lmr_create() pass FP16.
+    //
+    // 20261014: BuilderFlag::kFP16 / kINT8 were removed in TensorRT 11, where the
+    // network is always strongly typed and the precision comes from the ONNX
+    // tensor types instead of a builder flag (see NetworkDefinitionCreationFlag).
+    // The flags are therefore only set on the older builders they exist in; on
+    // TensorRT >= 11 the ONNX-build path keeps whatever types the ONNX declares.
+    // The deployed engines are prebuilt and go through load(), so this only
+    // affects a rebuild from ONNX.
+#if NV_TENSORRT_MAJOR < 11
+    if (precision == Precision::FP16) {
+        config->setFlag(nvinfer1::BuilderFlag::kFP16);
+    } else if (precision == Precision::INT8) {
+        // INT8 needs a calibrator to be meaningful; the flag alone only opts
+        // into non-calibrated INT8. Kept for completeness, not used by lmr_create().
+        config->setFlag(nvinfer1::BuilderFlag::kINT8);
+    }
+#endif
+    // Precision::FP32 -> keep the builder default (no flag).
+
+    config->setMemoryPoolLimit(nvinfer1::MemoryPoolType::kWORKSPACE, 1U << 30);
+
+    // 20261014 Aux Streams 对照实验的唯一变量。maxAuxStreams < 0 时完全不碰这个
+    // 字段，TensorRT 沿用自带的启发式（与本次实验之前的构建行为逐位一致）；
+    // 0 强制单流，>=1 才允许 TensorRT 用辅助流跑可并行的 kernel。
+    if (maxAuxStreams >= 0) {
+        if (!config->setMaxAuxStreams(maxAuxStreams)) {
+            throw std::runtime_error("Failed to set maxAuxStreams=" + std::to_string(maxAuxStreams));
+        }
+        std::cout << "[INFO] Builder maxAuxStreams set to " << maxAuxStreams << std::endl;
+    }
+
+    auto profile = builder->createOptimizationProfile();
+    if (!profile) {
+        throw std::runtime_error("Failed to create optimization profile");
+    }
+
+    auto input = network->getInput(0);
+    if (!input) {
+        throw std::runtime_error("Failed to get input tensor");
+    }
+
+    auto input_dims = input->getDimensions();
+
+    if (input_dims.nbDims == 4) {
+        int64_t min_batch = 1, opt_batch = 1, max_batch = 1;
+        int64_t min_c = input_dims.d[1], opt_c = input_dims.d[1], max_c = input_dims.d[1];
+        int64_t min_h = input_dims.d[2], opt_h = input_dims.d[2], max_h = input_dims.d[2];
+        int64_t min_w = input_dims.d[3], opt_w = input_dims.d[3], max_w = input_dims.d[3];
+
+        if (input_dims.d[0] == -1) {
+            min_batch = 1;
+            opt_batch = 1;
+            max_batch = 1;
+        }
+        if (input_dims.d[1] == -1) {
+            min_c = 3;
+            opt_c = 3;
+            max_c = 3;
+        }
+        if (input_dims.d[2] == -1) {
+            min_h = minSupportedSpatialSize();
+            opt_h = dynamic_input_height;
+            max_h = maxSupportedSpatialSize();
+        }
+        if (input_dims.d[3] == -1) {
+            min_w = minSupportedSpatialSize();
+            opt_w = dynamic_input_width;
+            max_w = maxSupportedSpatialSize();
+        }
+
+        const bool minSet = profile->setDimensions(
+            input->getName(), nvinfer1::OptProfileSelector::kMIN,
+            nvinfer1::Dims4{min_batch, min_c, min_h, min_w});
+        const bool optSet = profile->setDimensions(
+            input->getName(), nvinfer1::OptProfileSelector::kOPT,
+            nvinfer1::Dims4{opt_batch, opt_c, opt_h, opt_w});
+        const bool maxSet = profile->setDimensions(
+            input->getName(), nvinfer1::OptProfileSelector::kMAX,
+            nvinfer1::Dims4{max_batch, max_c, max_h, max_w});
+        if (!minSet || !optSet || !maxSet || config->addOptimizationProfile(profile) < 0) {
+            throw std::runtime_error("Failed to configure TensorRT optimization profile");
+        }
+        std::cout << "[INFO] Optimization profile configured" << std::endl;
+    }
+
+    auto plan = std::unique_ptr<nvinfer1::IHostMemory>(builder->buildSerializedNetwork(*network, *config));
+    if (!plan) {
+        throw std::runtime_error("Failed to build serialized network");
+    }
+    return plan;
+}
+
 bool TrtEngine::buildFromOnnx(const std::string& onnxPath, const std::string& enginePath,
-                              Precision precision, int dynamic_input_height, int dynamic_input_width) {
+                              Precision precision, int dynamic_input_height, int dynamic_input_width,
+                              int maxAuxStreams) {
     try {
         clearLoadedEngine();
-        auto builder = std::unique_ptr<nvinfer1::IBuilder>(nvinfer1::createInferBuilder(logger_));
-        if (!builder) {
-            throw std::runtime_error("Failed to create builder");
-        }
-        
-        auto network = std::unique_ptr<nvinfer1::INetworkDefinition>(builder->createNetworkV2(0));
-        if (!network) {
-            throw std::runtime_error("Failed to create network");
-        }
-        
-        auto config = std::unique_ptr<nvinfer1::IBuilderConfig>(builder->createBuilderConfig());
-        if (!config) {
-            throw std::runtime_error("Failed to create builder config");
-        }
-        
-        auto parser = std::unique_ptr<nvonnxparser::IParser>(nvonnxparser::createParser(*network, logger_));
-        if (!parser) {
-            throw std::runtime_error("Failed to create ONNX parser");
-        }
-        
-        if (!parser->parseFromFile(onnxPath.c_str(), static_cast<int>(nvinfer1::ILogger::Severity::kINFO))) {
-            throw std::runtime_error("Failed to parse ONNX file: " + onnxPath);
-        }
-        
-        // Apply the requested precision explicitly. The builder defaults to FP32,
-        // so without this flag a runtime ONNX build would silently produce a
-        // lower-performance FP32 engine even though load()/lmr_create() pass FP16.
-        if (precision == Precision::FP16) {
-            config->setFlag(nvinfer1::BuilderFlag::kFP16);
-        } else if (precision == Precision::INT8) {
-            // INT8 needs a calibrator to be meaningful; the flag alone only opts
-            // into non-calibrated INT8. Kept for completeness, not used by lmr_create().
-            config->setFlag(nvinfer1::BuilderFlag::kINT8);
-        }
-        // Precision::FP32 -> keep the builder default (no flag).
-        
-        config->setMemoryPoolLimit(nvinfer1::MemoryPoolType::kWORKSPACE, 1U << 30);
-        
-        auto profile = builder->createOptimizationProfile();
-        if (!profile) {
-            throw std::runtime_error("Failed to create optimization profile");
-        }
-        
-        auto input = network->getInput(0);
-        if (!input) {
-            throw std::runtime_error("Failed to get input tensor");
-        }
-        
-        auto input_dims = input->getDimensions();
-        
-        if (input_dims.nbDims == 4) {
-            int64_t min_batch = 1, opt_batch = 1, max_batch = 1;
-            int64_t min_c = input_dims.d[1], opt_c = input_dims.d[1], max_c = input_dims.d[1];
-            int64_t min_h = input_dims.d[2], opt_h = input_dims.d[2], max_h = input_dims.d[2];
-            int64_t min_w = input_dims.d[3], opt_w = input_dims.d[3], max_w = input_dims.d[3];
-            
-            if (input_dims.d[0] == -1) {
-                min_batch = 1;
-                opt_batch = 1;
-                max_batch = 1;
-            }
-            if (input_dims.d[1] == -1) {
-                min_c = 3;
-                opt_c = 3;
-                max_c = 3;
-            }
-            if (input_dims.d[2] == -1) {
-                min_h = minSupportedSpatialSize();
-                opt_h = dynamic_input_height;
-                max_h = maxSupportedSpatialSize();
-            }
-            if (input_dims.d[3] == -1) {
-                min_w = minSupportedSpatialSize();
-                opt_w = dynamic_input_width;
-                max_w = maxSupportedSpatialSize();
-            }
-            
-            const bool minSet = profile->setDimensions(
-                input->getName(), nvinfer1::OptProfileSelector::kMIN,
-                nvinfer1::Dims4{min_batch, min_c, min_h, min_w});
-            const bool optSet = profile->setDimensions(
-                input->getName(), nvinfer1::OptProfileSelector::kOPT,
-                nvinfer1::Dims4{opt_batch, opt_c, opt_h, opt_w});
-            const bool maxSet = profile->setDimensions(
-                input->getName(), nvinfer1::OptProfileSelector::kMAX,
-                nvinfer1::Dims4{max_batch, max_c, max_h, max_w});
-            if (!minSet || !optSet || !maxSet || config->addOptimizationProfile(profile) < 0) {
-                throw std::runtime_error("Failed to configure TensorRT optimization profile");
-            }
-            std::cout << "[INFO] Optimization profile configured" << std::endl;
-        }
-        
-        auto plan = std::unique_ptr<nvinfer1::IHostMemory>(builder->buildSerializedNetwork(*network, *config));
+        auto plan = buildSerializedNetwork(onnxPath, precision, dynamic_input_height, dynamic_input_width,
+                                           maxAuxStreams, logger_);
         if (!plan) {
             throw std::runtime_error("Failed to build serialized network");
         }
-        
+
         if (!saveEngine(enginePath, plan->data(), plan->size())) {
             throw std::runtime_error("Failed to save engine to: " + enginePath);
         }
-        
+
         runtime_ = std::unique_ptr<nvinfer1::IRuntime>(nvinfer1::createInferRuntime(logger_));
         if (!runtime_) {
             throw std::runtime_error("Failed to create TensorRT runtime");
@@ -307,7 +397,8 @@ bool TrtEngine::buildFromOnnx(const std::string& onnxPath, const std::string& en
             throw std::runtime_error("Failed to resolve TensorRT binding shapes");
         }
         initialized_ = true;
-        
+
+        logEngineRuntimeFacts(*engine_, enginePath);
         std::cout << "[INFO] Engine built from ONNX and saved to: " << enginePath << std::endl;
         return true;
     } catch (const std::exception& e) {
@@ -646,6 +737,63 @@ nvinfer1::Dims TrtEngine::getOutputShape() const {
         }
     }
     return nvinfer1::Dims();
+}
+
+int TrtEngine::getNbAuxStreams() const {
+    return engine_ ? engine_->getNbAuxStreams() : -1;
+}
+
+bool TrtEngine::buildEngineFile(const std::string& onnxPath,
+                                const std::string& outputEnginePath,
+                                Precision precision,
+                                int dynamic_input_height,
+                                int dynamic_input_width,
+                                int maxAuxStreams,
+                                BuildStats* stats) {
+    // 只建引擎文件，不改动本对象的加载状态：BuildStats 里的 actual_aux_streams
+    // 来自一次独立的临时反序列化，用来验证“构建时的请求”是否真的落到了引擎上。
+    try {
+        if (!std::filesystem::exists(onnxPath)) {
+            throw std::runtime_error("ONNX file not found: " + onnxPath);
+        }
+
+        const auto buildStart = std::chrono::steady_clock::now();
+        std::unique_ptr<nvinfer1::IHostMemory> plan = buildSerializedNetwork(
+            onnxPath, precision, dynamic_input_height, dynamic_input_width, maxAuxStreams, logger_);
+        const double buildSeconds =
+            std::chrono::duration<double>(std::chrono::steady_clock::now() - buildStart).count();
+        if (!plan) {
+            throw std::runtime_error("Failed to build serialized network");
+        }
+
+        if (!saveEngine(outputEnginePath, plan->data(), plan->size())) {
+            throw std::runtime_error("Failed to save engine to: " + outputEnginePath);
+        }
+
+        // 反序列化一次，确认文件可用并读出引擎真正启用的辅助流数量。
+        auto probeRuntime = std::unique_ptr<nvinfer1::IRuntime>(nvinfer1::createInferRuntime(logger_));
+        if (!probeRuntime) {
+            throw std::runtime_error("Failed to create probe runtime");
+        }
+        auto probeEngine = std::unique_ptr<nvinfer1::ICudaEngine>(
+            probeRuntime->deserializeCudaEngine(plan->data(), plan->size()));
+        if (!probeEngine) {
+            throw std::runtime_error("Built engine failed to deserialize: " + outputEnginePath);
+        }
+
+        logEngineRuntimeFacts(*probeEngine, outputEnginePath);
+
+        if (stats) {
+            stats->requested_max_aux_streams = maxAuxStreams;
+            stats->actual_aux_streams = probeEngine->getNbAuxStreams();
+            stats->engine_bytes = plan->size();
+            stats->build_seconds = buildSeconds;
+        }
+        return true;
+    } catch (const std::exception& e) {
+        std::cerr << "Failed to build engine file: " << e.what() << std::endl;
+        return false;
+    }
 }
 
 } // namespace trt

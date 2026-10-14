@@ -1,0 +1,133 @@
+H:\trans\lmr_infer_dll\build\Release\limr_aux_bench.exe --mode dll-compare --engines H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_default.engine,H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_aux0.engine,H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_aux1.engine,H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_aux2.engine,H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_aux3.engine --ref H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_aux0.engine --image H:\trans\lmr_infer_dll\run_aux\in\frame_full.bgr --image-size 3024x3024 --size 672 --csv H:\trans\lmr_infer_dll\run_aux\out\dll_correctness.csv
+
+测试图: 裸 BGR H:\trans\lmr_infer_dll\run_aux\in\frame_full.bgr 3024x3024
+[INFO] Engine path: H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_aux0.engine
+[INFO] TensorRT 11.1.0 (build 106), CUDA runtime 12040
+[INFO] Engine actual aux streams: 0 (getNbAuxStreams)
+[INFO] Engine device memory (upper bound): 260.128 MiB
+[INFO]   IN  input [1,3,672,672] fp32
+[INFO]   OUT pred_score [1] fp32
+[INFO]   OUT pred_label [1] bool
+[INFO]   OUT anomaly_map [1,672,672] fp32
+[INFO]   OUT pred_mask [1,672,672] bool
+[INFO] Engine loaded from: H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_aux0.engine
+[INFO] CUDA device: NVIDIA GeForce RTX 3060 (sm_86), 12287 MiB
+[INFO] CUDA stream init: main stream created OK; aux streams delegated to TensorRT
+[INFO] Engine path: H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_default.engine
+[INFO] TensorRT 11.1.0 (build 106), CUDA runtime 12040
+[INFO] Engine actual aux streams: 2 (getNbAuxStreams)
+[INFO] Engine device memory (upper bound): 260.128 MiB
+[INFO]   IN  input [1,3,672,672] fp32
+[INFO]   OUT pred_score [1] fp32
+[INFO]   OUT pred_label [1] bool
+[INFO]   OUT anomaly_map [1,672,672] fp32
+[INFO]   OUT pred_mask [1,672,672] bool
+[INFO] Engine loaded from: H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_default.engine
+[INFO] CUDA device: NVIDIA GeForce RTX 3060 (sm_86), 12287 MiB
+[INFO] CUDA stream init: main stream created OK; aux streams delegated to TensorRT
+[INFO] Engine path: H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_aux1.engine
+[INFO] TensorRT 11.1.0 (build 106), CUDA runtime 12040
+[INFO] Engine actual aux streams: 1 (getNbAuxStreams)
+[INFO] Engine device memory (upper bound): 350.776 MiB
+[INFO]   IN  input [1,3,672,672] fp32
+[INFO]   OUT pred_score [1] fp32
+[INFO]   OUT pred_label [1] bool
+[INFO]   OUT anomaly_map [1,672,672] fp32
+[INFO]   OUT pred_mask [1,672,672] bool
+[INFO] Engine loaded from: H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_aux1.engine
+[INFO] CUDA device: NVIDIA GeForce RTX 3060 (sm_86), 12287 MiB
+[INFO] CUDA stream init: main stream created OK; aux streams delegated to TensorRT
+[INFO] Engine path: H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_aux2.engine
+[INFO] TensorRT 11.1.0 (build 106), CUDA runtime 12040
+[INFO] Engine actual aux streams: 2 (getNbAuxStreams)
+[INFO] Engine device memory (upper bound): 437.286 MiB
+[INFO]   IN  input [1,3,672,672] fp32
+[INFO]   OUT pred_score [1] fp32
+[INFO]   OUT pred_label [1] bool
+[INFO]   OUT anomaly_map [1,672,672] fp32
+[INFO]   OUT pred_mask [1,672,672] bool
+[INFO] Engine loaded from: H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_aux2.engine
+[INFO] CUDA device: NVIDIA GeForce RTX 3060 (sm_86), 12287 MiB
+[INFO] CUDA stream init: main stream created OK; aux streams delegated to TensorRT
+[INFO] Engine path: H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_aux3.engine
+[INFO] TensorRT 11.1.0 (build 106), CUDA runtime 12040
+[INFO] Engine actual aux streams: 3 (getNbAuxStreams)
+[INFO] Engine device memory (upper bound): 1806.06 MiB
+[INFO]   IN  input [1,3,672,672] fp32
+[INFO]   OUT pred_score [1] fp32
+[INFO]   OUT pred_label [1] bool
+[INFO]   OUT anomaly_map [1,672,672] fp32
+[INFO]   OUT pred_mask [1,672,672] bool
+[INFO] Engine loaded from: H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_aux3.engine
+[INFO] CUDA device: NVIDIA GeForce RTX 3060 (sm_86), 12287 MiB
+[INFO] CUDA stream init: main stream created OK; aux streams delegated to TensorRT
+  mask_mode=0  limr_print_672_default vs limr_print_672_aux0: mask 不一致 9/451584 (0.0020%), score 差 0.000038, label 1/1
+  mask_mode=0  limr_print_672_aux1 vs limr_print_672_aux0: mask 不一致 9/451584 (0.0020%), score 差 0.000038, label 1/1
+  mask_mode=0  limr_print_672_aux2 vs limr_print_672_aux0: mask 不一致 9/451584 (0.0020%), score 差 0.000038, label 1/1
+  mask_mode=0  limr_print_672_aux3 vs limr_print_672_aux0: mask 不一致 7/451584 (0.0016%), score 差 0.000044, label 1/1
+[INFO] Engine path: H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_aux0.engine
+[INFO] TensorRT 11.1.0 (build 106), CUDA runtime 12040
+[INFO] Engine actual aux streams: 0 (getNbAuxStreams)
+[INFO] Engine device memory (upper bound): 260.128 MiB
+[INFO]   IN  input [1,3,672,672] fp32
+[INFO]   OUT pred_score [1] fp32
+[INFO]   OUT pred_label [1] bool
+[INFO]   OUT anomaly_map [1,672,672] fp32
+[INFO]   OUT pred_mask [1,672,672] bool
+[INFO] Engine loaded from: H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_aux0.engine
+[INFO] CUDA device: NVIDIA GeForce RTX 3060 (sm_86), 12287 MiB
+[INFO] CUDA stream init: main stream created OK; aux streams delegated to TensorRT
+[INFO] Engine path: H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_default.engine
+[INFO] TensorRT 11.1.0 (build 106), CUDA runtime 12040
+[INFO] Engine actual aux streams: 2 (getNbAuxStreams)
+[INFO] Engine device memory (upper bound): 260.128 MiB
+[INFO]   IN  input [1,3,672,672] fp32
+[INFO]   OUT pred_score [1] fp32
+[INFO]   OUT pred_label [1] bool
+[INFO]   OUT anomaly_map [1,672,672] fp32
+[INFO]   OUT pred_mask [1,672,672] bool
+[INFO] Engine loaded from: H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_default.engine
+[INFO] CUDA device: NVIDIA GeForce RTX 3060 (sm_86), 12287 MiB
+[INFO] CUDA stream init: main stream created OK; aux streams delegated to TensorRT
+[INFO] Engine path: H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_aux1.engine
+[INFO] TensorRT 11.1.0 (build 106), CUDA runtime 12040
+[INFO] Engine actual aux streams: 1 (getNbAuxStreams)
+[INFO] Engine device memory (upper bound): 350.776 MiB
+[INFO]   IN  input [1,3,672,672] fp32
+[INFO]   OUT pred_score [1] fp32
+[INFO]   OUT pred_label [1] bool
+[INFO]   OUT anomaly_map [1,672,672] fp32
+[INFO]   OUT pred_mask [1,672,672] bool
+[INFO] Engine loaded from: H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_aux1.engine
+[INFO] CUDA device: NVIDIA GeForce RTX 3060 (sm_86), 12287 MiB
+[INFO] CUDA stream init: main stream created OK; aux streams delegated to TensorRT
+[INFO] Engine path: H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_aux2.engine
+[INFO] TensorRT 11.1.0 (build 106), CUDA runtime 12040
+[INFO] Engine actual aux streams: 2 (getNbAuxStreams)
+[INFO] Engine device memory (upper bound): 437.286 MiB
+[INFO]   IN  input [1,3,672,672] fp32
+[INFO]   OUT pred_score [1] fp32
+[INFO]   OUT pred_label [1] bool
+[INFO]   OUT anomaly_map [1,672,672] fp32
+[INFO]   OUT pred_mask [1,672,672] bool
+[INFO] Engine loaded from: H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_aux2.engine
+[INFO] CUDA device: NVIDIA GeForce RTX 3060 (sm_86), 12287 MiB
+[INFO] CUDA stream init: main stream created OK; aux streams delegated to TensorRT
+[INFO] Engine path: H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_aux3.engine
+[INFO] TensorRT 11.1.0 (build 106), CUDA runtime 12040
+[INFO] Engine actual aux streams: 3 (getNbAuxStreams)
+[INFO] Engine device memory (upper bound): 1806.06 MiB
+[INFO]   IN  input [1,3,672,672] fp32
+[INFO]   OUT pred_score [1] fp32
+[INFO]   OUT pred_label [1] bool
+[INFO]   OUT anomaly_map [1,672,672] fp32
+[INFO]   OUT pred_mask [1,672,672] bool
+[INFO] Engine loaded from: H:\trans\lmr_infer_dll\run_aux\engines_672\limr_print_672_aux3.engine
+[INFO] CUDA device: NVIDIA GeForce RTX 3060 (sm_86), 12287 MiB
+[INFO] CUDA stream init: main stream created OK; aux streams delegated to TensorRT
+  mask_mode=1  limr_print_672_default vs limr_print_672_aux0: mask 不一致 9/451584 (0.0020%), score 差 0.000038, label 1/1
+  mask_mode=1  limr_print_672_aux1 vs limr_print_672_aux0: mask 不一致 9/451584 (0.0020%), score 差 0.000038, label 1/1
+  mask_mode=1  limr_print_672_aux2 vs limr_print_672_aux0: mask 不一致 9/451584 (0.0020%), score 差 0.000038, label 1/1
+  mask_mode=1  limr_print_672_aux3 vs limr_print_672_aux0: mask 不一致 7/451584 (0.0016%), score 差 0.000044, label 1/1
+dll-compare: 各组 label 一致
+

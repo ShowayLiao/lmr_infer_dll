@@ -7,13 +7,51 @@
 #include <new>
 #include <vector>
 #include <cstring>
+#include <iostream>
 
 extern void launchLayoutConvertNorm(uint8_t* src, float* dst, int w, int h,
                                     cudaStream_t stream, bool skip_normalization);
 extern void launchGenerateMaskFromMap(float* d_map, uint8_t* d_mask, int w, int h,
                                       float threshold, cudaStream_t stream);
+extern void launchPlacePaddedBGR(const uint8_t* inner, int iw, int ih,
+                                 uint8_t* dst, int w, int h, int ox, int oy,
+                                 cudaStream_t stream);
 
 namespace {
+
+// ---------------------------------------------------------------------------
+// 20261014 the engines' built-in preprocessing crop.
+//
+// /pre_processor/export_transform is baked into the ONNX of every engine of this
+// family: the tensor is resized to 8/7 of its size and then center-cropped back
+// to 7/8 of it (768 -> 672, 1280 -> 1120). The network thus only ever sees the
+// central 7/8 of the tensor it is handed; the outer 1/16 margin per side is
+// thrown away before the first convolution. The engine's declared I/O size is the
+// *crop* size, not the network's field of view.
+//
+// That crop is the native, training-time geometry: the network is only ever
+// trained on "frame resized, central 7/8 kept". The caller must therefore treat
+// the 672x672 mask as covering the central 7/8 of the frame, which is what
+// IPP/LiMRBridge.cpp now does. Feeding a padded tensor whose central 7/8 is the
+// whole frame (kPreCropNum/Den below, disabled by default) would give full frame
+// coverage at the cost of running 12.5% away from the trained scale.
+//
+// Disabled by decision of 2026-10-14: keep the network on the trained geometry.
+// Setting both constants to different values re-enables the padded path, which
+// keeps the whole frame inside the tensor's visible sub-rect (the caller's mask
+// mapping then has to be reverted to the plain whole-frame upscale).
+constexpr int kPreCropNum = 8;
+constexpr int kPreCropDen = 8;
+
+// content rect of the padded tensor and its offset inside it
+void paddedGeometry(int w, int h, int& inner_w, int& inner_h, int& off_x, int& off_y) {
+    inner_w = w * kPreCropNum / kPreCropDen;
+    inner_h = h * kPreCropNum / kPreCropDen;
+    if (inner_w < 1) inner_w = 1;
+    if (inner_h < 1) inner_h = 1;
+    off_x = (w - inner_w) / 2;
+    off_y = (h - inner_h) / 2;
+}
 
 // Parse (H, W) from an anomaly_map tensor whose dims are [1,1,H,W] or [1,H,W].
 // Returns false when the tensor does not match either supported contract.
@@ -49,6 +87,8 @@ struct LmrContext {
     DeviceBuffer d_bgr;
     size_t d_bgr_cap = 0; // bytes currently allocated for d_bgr (source image)
     DeviceBuffer d_resized;
+    DeviceBuffer d_inner; // frame stretched to the engine's visible sub-rect
+    int inner_w = 0, inner_h = 0, off_x = 0, off_y = 0;
     DeviceBuffer d_trt_input;
     DeviceBuffer d_raw_anomaly_map;
     DeviceBuffer d_mask;
@@ -73,6 +113,25 @@ LmrContext* lmr_create(const char* engine_path, int input_w, int input_h,
         if (cudaStreamCreate(&ctx->stream) != cudaSuccess) { delete ctx; return nullptr; }
         if (!ctx->engine.load(engine_path, trt::Precision::FP16, input_h, input_w)) {
             cudaStreamDestroy(ctx->stream); delete ctx; return nullptr;
+        }
+
+        // 20261014 Aux Streams 实验：如实记录流初始化结果与设备信息。
+        //
+        // 本 DLL 只创建一条主流并把它交给 enqueueV3()，从始至终不调用
+        // IExecutionContext::setAuxStreams()——按 TensorRT 的约定，此时辅助流由 TRT
+        // 在 enqueueV3() 内部自行创建与释放。因此这里能记录的只有“引擎声明要用几条
+        // 辅助流”（下一步的 getNbAuxStreams 日志），而不是我们自己持有的流句柄。
+        {
+            int device = 0;
+            cudaDeviceProp prop{};
+            if (cudaGetDevice(&device) == cudaSuccess &&
+                cudaGetDeviceProperties(&prop, device) == cudaSuccess) {
+                std::cout << "[INFO] CUDA device: " << prop.name << " (sm_" << prop.major
+                          << prop.minor << "), " << (prop.totalGlobalMem / 1048576) << " MiB"
+                          << std::endl;
+            }
+            std::cout << "[INFO] CUDA stream init: main stream created OK; aux streams delegated to TensorRT"
+                      << std::endl;
         }
 
         // Validate the caller-provided sizes against the engine's actual shapes so a
@@ -105,6 +164,10 @@ LmrContext* lmr_create(const char* engine_path, int input_w, int input_h,
 
         const size_t in_bytes = (size_t)input_w * input_h * 3;
         const size_t out_pixels = (size_t)model_out_w * model_out_h;
+        // the frame goes into the part of the tensor the network can actually see
+        paddedGeometry(input_w, input_h, ctx->inner_w, ctx->inner_h, ctx->off_x, ctx->off_y);
+        if (ctx->inner_w != input_w || ctx->inner_h != input_h)
+            ctx->d_inner = make_device_buffer((size_t)ctx->inner_w * ctx->inner_h * 3);
         ctx->d_resized = make_device_buffer(in_bytes);
         ctx->d_trt_input = make_device_buffer(ctx->engine.getInputSize());
         ctx->d_raw_anomaly_map = make_device_buffer(out_pixels * sizeof(float));
@@ -139,11 +202,28 @@ int lmr_infer(LmrContext* ctx, const uint8_t* bgr, int high_w, int high_h,
         const NppiSize oSrcSize = { high_w, high_h };
         const NppiRect oSrcROI = { 0, 0, high_w, high_h };
         const NppiSize oDstSize = { ctx->input_w, ctx->input_h };
-        const NppiRect oDstROI = { 0, 0, ctx->input_w, ctx->input_h };
-        if (nppiResize_8u_C3R_Ctx(
-                (const Npp8u*)ctx->d_bgr.get(), high_w * 3, oSrcSize, oSrcROI,
-                (Npp8u*)ctx->d_resized.get(), ctx->input_w * 3, oDstSize, oDstROI,
-                NPPI_INTER_LINEAR, npp_ctx) != NPP_SUCCESS) return -2;
+        if (ctx->inner_w == ctx->input_w && ctx->inner_h == ctx->input_h) {
+            // no built-in crop padding (the default): the frame fills the tensor
+            const NppiRect oDstROI = { 0, 0, ctx->input_w, ctx->input_h };
+            if (nppiResize_8u_C3R_Ctx(
+                    (const Npp8u*)ctx->d_bgr.get(), high_w * 3, oSrcSize, oSrcROI,
+                    (Npp8u*)ctx->d_resized.get(), ctx->input_w * 3, oDstSize, oDstROI,
+                    NPPI_INTER_LINEAR, npp_ctx) != NPP_SUCCESS) return -2;
+        }
+        else {
+            // stretch the frame into the inner buffer first (an ordinary whole-image
+            // resize), then drop it into the middle of the tensor with an edge
+            // replicated margin -- see paddedGeometry / placePaddedBGRKernel
+            const NppiSize oInnerSize = { ctx->inner_w, ctx->inner_h };
+            const NppiRect oInnerROI = { 0, 0, ctx->inner_w, ctx->inner_h };
+            if (nppiResize_8u_C3R_Ctx(
+                    (const Npp8u*)ctx->d_bgr.get(), high_w * 3, oSrcSize, oSrcROI,
+                    (Npp8u*)ctx->d_inner.get(), ctx->inner_w * 3, oInnerSize, oInnerROI,
+                    NPPI_INTER_LINEAR, npp_ctx) != NPP_SUCCESS) return -2;
+            launchPlacePaddedBGR((const uint8_t*)ctx->d_inner.get(), ctx->inner_w, ctx->inner_h,
+                                 (uint8_t*)ctx->d_resized.get(), ctx->input_w, ctx->input_h,
+                                 ctx->off_x, ctx->off_y, s);
+        }
 
         launchLayoutConvertNorm((uint8_t*)ctx->d_resized.get(),
                                 (float*)ctx->d_trt_input.get(),

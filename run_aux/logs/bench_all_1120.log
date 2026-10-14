@@ -1,0 +1,194 @@
+==== 1120x1120: ['P', 'A0', 'A1', 'A2', 'A3'] ====
+
+
+---- P ----
+>> H:\trans\lmr_infer_dll\build\Release\limr_aux_bench.exe --mode engine-graph --engine H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_default.engine --id P --input-bytes H:\trans\lmr_infer_dll\run_aux\in\engine_1120.f32 --size 1120 --max-aux -1 --iters 300 --warmup 100 --rounds 3 --csv H:\trans\lmr_infer_dll\run_aux\out\benchmark.csv
+引擎 H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_default.engine
+  请求 maxAuxStreams=-1, 实际 aux streams=2
+  TRT 声明设备显存需求: 727.34 MiB
+  观测到的显存差(反序列化+缓冲): 884.00 MiB
+  纯引擎前向 (900 次): mean 83.537 ms  p50 83.471 ms  p95 84.891 ms  std 0.723 ms
+    round 1: mean 83.192  p50 83.047  p95 84.474  std 0.722
+    round 2: mean 83.532  p50 83.428  p95 84.875  std 0.667
+    round 3: mean 83.887  p50 83.880  p95 85.062  std 0.602
+  ---- CUDA Graph 对照 ----
+  捕获节点数 376; graph launch (900 次): mean 84.498 ms  p50 84.515 ms  p95 85.668 ms  std 0.670 ms
+  相对普通 enqueueV3 的变化: -1.23 %
+   (177.0s)
+>> H:\trans\lmr_infer_dll\build\Release\limr_aux_bench.exe --mode dll --engine H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_default.engine --id P --image H:\trans\lmr_infer_dll\run_aux\in\frame_full.bgr --image-size 3024x3024 --size 1120 --iters 300 --warmup 100 --rounds 3 --csv H:\trans\lmr_infer_dll\run_aux\out\benchmark.csv
+测试图: 裸 BGR H:\trans\lmr_infer_dll\run_aux\in\frame_full.bgr 3024x3024
+[INFO] Engine path: H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_default.engine
+[INFO] TensorRT 11.1.0 (build 106), CUDA runtime 12040
+[INFO] Engine actual aux streams: 2 (getNbAuxStreams)
+[INFO] Engine device memory (upper bound): 727.344 MiB
+[INFO]   IN  input [1,3,1120,1120] fp32
+[INFO]   OUT pred_score [1] fp32
+[INFO]   OUT pred_label [1] bool
+[INFO]   OUT anomaly_map [1,1120,1120] fp32
+[INFO]   OUT pred_mask [1,1120,1120] bool
+[INFO] Engine loaded from: H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_default.engine
+[INFO] CUDA device: NVIDIA GeForce RTX 3060 (sm_86), 12287 MiB
+[INFO] CUDA stream init: main stream created OK; aux streams delegated to TensorRT
+  round 1: mean 90.014 ms  p50 90.014 ms  p95 91.479 ms
+  round 2: mean 89.384 ms  p50 89.321 ms  p95 90.504 ms
+  round 3: mean 89.441 ms  p50 89.357 ms  p95 90.815 ms
+引擎 H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_default.engine
+  实际 aux streams=2, TRT 声明设备显存 727.34 MiB
+DLL 端到端 (900 次): mean 89.613 ms  p50 89.510 ms  p95 91.141 ms  std 0.820 ms
+显存观测: create 阶段 912.00 MiB, 首次推理后新增 28.00 MiB
+最后结果: score=1 label=1 mask 非零=293123/1254400
+   (90.6s)
+
+---- A0 ----
+>> H:\trans\lmr_infer_dll\build\Release\limr_aux_bench.exe --mode engine-graph --engine H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux0.engine --id A0 --input-bytes H:\trans\lmr_infer_dll\run_aux\in\engine_1120.f32 --size 1120 --max-aux 0 --iters 300 --warmup 100 --rounds 3 --csv H:\trans\lmr_infer_dll\run_aux\out\benchmark.csv
+引擎 H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux0.engine
+  请求 maxAuxStreams=0, 实际 aux streams=0
+  TRT 声明设备显存需求: 727.34 MiB
+  观测到的显存差(反序列化+缓冲): 884.00 MiB
+  纯引擎前向 (900 次): mean 85.091 ms  p50 85.113 ms  p95 86.154 ms  std 0.655 ms
+    round 1: mean 84.957  p50 84.999  p95 86.056  std 0.716
+    round 2: mean 85.158  p50 85.188  p95 86.092  std 0.621
+    round 3: mean 85.157  p50 85.147  p95 86.238  std 0.603
+  ---- CUDA Graph 对照 ----
+  捕获节点数 375; graph launch (900 次): mean 84.350 ms  p50 84.353 ms  p95 85.483 ms  std 0.636 ms
+  相对普通 enqueueV3 的变化: 0.90 %
+   (178.6s)
+>> H:\trans\lmr_infer_dll\build\Release\limr_aux_bench.exe --mode dll --engine H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux0.engine --id A0 --image H:\trans\lmr_infer_dll\run_aux\in\frame_full.bgr --image-size 3024x3024 --size 1120 --iters 300 --warmup 100 --rounds 3 --csv H:\trans\lmr_infer_dll\run_aux\out\benchmark.csv
+测试图: 裸 BGR H:\trans\lmr_infer_dll\run_aux\in\frame_full.bgr 3024x3024
+[INFO] Engine path: H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux0.engine
+[INFO] TensorRT 11.1.0 (build 106), CUDA runtime 12040
+[INFO] Engine actual aux streams: 0 (getNbAuxStreams)
+[INFO] Engine device memory (upper bound): 727.344 MiB
+[INFO]   IN  input [1,3,1120,1120] fp32
+[INFO]   OUT pred_score [1] fp32
+[INFO]   OUT pred_label [1] bool
+[INFO]   OUT anomaly_map [1,1120,1120] fp32
+[INFO]   OUT pred_mask [1,1120,1120] bool
+[INFO] Engine loaded from: H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux0.engine
+[INFO] CUDA device: NVIDIA GeForce RTX 3060 (sm_86), 12287 MiB
+[INFO] CUDA stream init: main stream created OK; aux streams delegated to TensorRT
+  round 1: mean 89.002 ms  p50 88.968 ms  p95 89.963 ms
+  round 2: mean 89.058 ms  p50 89.022 ms  p95 90.264 ms
+  round 3: mean 89.091 ms  p50 89.047 ms  p95 90.319 ms
+引擎 H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux0.engine
+  实际 aux streams=0, TRT 声明设备显存 727.34 MiB
+DLL 端到端 (900 次): mean 89.050 ms  p50 89.011 ms  p95 90.204 ms  std 0.646 ms
+显存观测: create 阶段 912.00 MiB, 首次推理后新增 28.00 MiB
+最后结果: score=1 label=1 mask 非零=293107/1254400
+   (89.9s)
+
+---- A1 ----
+>> H:\trans\lmr_infer_dll\build\Release\limr_aux_bench.exe --mode engine-graph --engine H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux1.engine --id A1 --input-bytes H:\trans\lmr_infer_dll\run_aux\in\engine_1120.f32 --size 1120 --max-aux 1 --iters 300 --warmup 100 --rounds 3 --csv H:\trans\lmr_infer_dll\run_aux\out\benchmark.csv
+引擎 H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux1.engine
+  请求 maxAuxStreams=1, 实际 aux streams=1
+  TRT 声明设备显存需求: 1027.06 MiB
+  观测到的显存差(反序列化+缓冲): 1184.00 MiB
+  纯引擎前向 (900 次): mean 87.162 ms  p50 87.187 ms  p95 88.364 ms  std 0.722 ms
+    round 1: mean 86.936  p50 86.985  p95 88.175  std 0.800
+    round 2: mean 87.219  p50 87.206  p95 88.255  std 0.616
+    round 3: mean 87.330  p50 87.331  p95 88.536  std 0.680
+  ---- CUDA Graph 对照 ----
+  捕获节点数 387; graph launch (900 次): mean 85.115 ms  p50 85.125 ms  p95 86.275 ms  std 0.670 ms
+  相对普通 enqueueV3 的变化: 2.42 %
+   (181.7s)
+>> H:\trans\lmr_infer_dll\build\Release\limr_aux_bench.exe --mode dll --engine H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux1.engine --id A1 --image H:\trans\lmr_infer_dll\run_aux\in\frame_full.bgr --image-size 3024x3024 --size 1120 --iters 300 --warmup 100 --rounds 3 --csv H:\trans\lmr_infer_dll\run_aux\out\benchmark.csv
+测试图: 裸 BGR H:\trans\lmr_infer_dll\run_aux\in\frame_full.bgr 3024x3024
+[INFO] Engine path: H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux1.engine
+[INFO] TensorRT 11.1.0 (build 106), CUDA runtime 12040
+[INFO] Engine actual aux streams: 1 (getNbAuxStreams)
+[INFO] Engine device memory (upper bound): 1027.06 MiB
+[INFO]   IN  input [1,3,1120,1120] fp32
+[INFO]   OUT pred_score [1] fp32
+[INFO]   OUT pred_label [1] bool
+[INFO]   OUT anomaly_map [1,1120,1120] fp32
+[INFO]   OUT pred_mask [1,1120,1120] bool
+[INFO] Engine loaded from: H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux1.engine
+[INFO] CUDA device: NVIDIA GeForce RTX 3060 (sm_86), 12287 MiB
+[INFO] CUDA stream init: main stream created OK; aux streams delegated to TensorRT
+  round 1: mean 90.778 ms  p50 90.678 ms  p95 92.201 ms
+  round 2: mean 90.772 ms  p50 90.715 ms  p95 92.039 ms
+  round 3: mean 90.974 ms  p50 90.942 ms  p95 92.091 ms
+引擎 H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux1.engine
+  实际 aux streams=1, TRT 声明设备显存 1027.06 MiB
+DLL 端到端 (900 次): mean 90.841 ms  p50 90.785 ms  p95 92.130 ms  std 0.684 ms
+显存观测: create 阶段 1210.00 MiB, 首次推理后新增 28.00 MiB
+最后结果: score=1 label=1 mask 非零=293089/1254400
+   (91.7s)
+
+---- A2 ----
+>> H:\trans\lmr_infer_dll\build\Release\limr_aux_bench.exe --mode engine-graph --engine H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux2.engine --id A2 --input-bytes H:\trans\lmr_infer_dll\run_aux\in\engine_1120.f32 --size 1120 --max-aux 2 --iters 300 --warmup 100 --rounds 3 --csv H:\trans\lmr_infer_dll\run_aux\out\benchmark.csv
+引擎 H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux2.engine
+  请求 maxAuxStreams=2, 实际 aux streams=2
+  TRT 声明设备显存需求: 1219.42 MiB
+  观测到的显存差(反序列化+缓冲): 1376.00 MiB
+  纯引擎前向 (900 次): mean 85.820 ms  p50 85.851 ms  p95 87.052 ms  std 0.789 ms
+    round 1: mean 85.499  p50 85.583  p95 86.847  std 0.885
+    round 2: mean 85.980  p50 85.962  p95 87.145  std 0.687
+    round 3: mean 85.981  p50 85.962  p95 87.052  std 0.675
+  ---- CUDA Graph 对照 ----
+  捕获节点数 362; graph launch (900 次): mean 84.251 ms  p50 84.283 ms  p95 85.346 ms  std 0.694 ms
+  相对普通 enqueueV3 的变化: 1.86 %
+   (179.3s)
+>> H:\trans\lmr_infer_dll\build\Release\limr_aux_bench.exe --mode dll --engine H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux2.engine --id A2 --image H:\trans\lmr_infer_dll\run_aux\in\frame_full.bgr --image-size 3024x3024 --size 1120 --iters 300 --warmup 100 --rounds 3 --csv H:\trans\lmr_infer_dll\run_aux\out\benchmark.csv
+测试图: 裸 BGR H:\trans\lmr_infer_dll\run_aux\in\frame_full.bgr 3024x3024
+[INFO] Engine path: H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux2.engine
+[INFO] TensorRT 11.1.0 (build 106), CUDA runtime 12040
+[INFO] Engine actual aux streams: 2 (getNbAuxStreams)
+[INFO] Engine device memory (upper bound): 1219.42 MiB
+[INFO]   IN  input [1,3,1120,1120] fp32
+[INFO]   OUT pred_score [1] fp32
+[INFO]   OUT pred_label [1] bool
+[INFO]   OUT anomaly_map [1,1120,1120] fp32
+[INFO]   OUT pred_mask [1,1120,1120] bool
+[INFO] Engine loaded from: H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux2.engine
+[INFO] CUDA device: NVIDIA GeForce RTX 3060 (sm_86), 12287 MiB
+[INFO] CUDA stream init: main stream created OK; aux streams delegated to TensorRT
+  round 1: mean 89.680 ms  p50 89.636 ms  p95 90.926 ms
+  round 2: mean 89.640 ms  p50 89.555 ms  p95 90.862 ms
+  round 3: mean 89.691 ms  p50 89.641 ms  p95 91.049 ms
+引擎 H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux2.engine
+  实际 aux streams=2, TRT 声明设备显存 1219.42 MiB
+DLL 端到端 (900 次): mean 89.670 ms  p50 89.614 ms  p95 90.931 ms  std 0.709 ms
+显存观测: create 阶段 1404.00 MiB, 首次推理后新增 28.00 MiB
+最后结果: score=1 label=1 mask 非零=293129/1254400
+   (90.5s)
+
+---- A3 ----
+>> H:\trans\lmr_infer_dll\build\Release\limr_aux_bench.exe --mode engine-graph --engine H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux3.engine --id A3 --input-bytes H:\trans\lmr_infer_dll\run_aux\in\engine_1120.f32 --size 1120 --max-aux 3 --iters 300 --warmup 100 --rounds 3 --csv H:\trans\lmr_infer_dll\run_aux\out\benchmark.csv
+引擎 H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux3.engine
+  请求 maxAuxStreams=3, 实际 aux streams=3
+  TRT 声明设备显存需求: 4980.43 MiB
+  观测到的显存差(反序列化+缓冲): 5138.00 MiB
+  纯引擎前向 (900 次): mean 85.282 ms  p50 85.265 ms  p95 86.657 ms  std 0.743 ms
+    round 1: mean 84.987  p50 84.984  p95 86.177  std 0.720
+    round 2: mean 85.435  p50 85.379  p95 86.964  std 0.766
+    round 3: mean 85.425  p50 85.392  p95 86.657  std 0.649
+  ---- CUDA Graph 对照 ----
+  捕获节点数 374; graph launch (900 次): mean 83.891 ms  p50 83.890 ms  p95 85.079 ms  std 0.698 ms
+  相对普通 enqueueV3 的变化: 1.64 %
+   (178.6s)
+>> H:\trans\lmr_infer_dll\build\Release\limr_aux_bench.exe --mode dll --engine H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux3.engine --id A3 --image H:\trans\lmr_infer_dll\run_aux\in\frame_full.bgr --image-size 3024x3024 --size 1120 --iters 300 --warmup 100 --rounds 3 --csv H:\trans\lmr_infer_dll\run_aux\out\benchmark.csv
+测试图: 裸 BGR H:\trans\lmr_infer_dll\run_aux\in\frame_full.bgr 3024x3024
+[INFO] Engine path: H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux3.engine
+[INFO] TensorRT 11.1.0 (build 106), CUDA runtime 12040
+[INFO] Engine actual aux streams: 3 (getNbAuxStreams)
+[INFO] Engine device memory (upper bound): 4980.43 MiB
+[INFO]   IN  input [1,3,1120,1120] fp32
+[INFO]   OUT pred_score [1] fp32
+[INFO]   OUT pred_label [1] bool
+[INFO]   OUT anomaly_map [1,1120,1120] fp32
+[INFO]   OUT pred_mask [1,1120,1120] bool
+[INFO] Engine loaded from: H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux3.engine
+[INFO] CUDA device: NVIDIA GeForce RTX 3060 (sm_86), 12287 MiB
+[INFO] CUDA stream init: main stream created OK; aux streams delegated to TensorRT
+  round 1: mean 89.157 ms  p50 88.955 ms  p95 90.900 ms
+  round 2: mean 89.023 ms  p50 88.962 ms  p95 90.086 ms
+  round 3: mean 89.387 ms  p50 89.245 ms  p95 90.922 ms
+引擎 H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux3.engine
+  实际 aux streams=3, TRT 声明设备显存 4980.43 MiB
+DLL 端到端 (900 次): mean 89.189 ms  p50 89.038 ms  p95 90.751 ms  std 0.850 ms
+显存观测: create 阶段 5166.00 MiB, 首次推理后新增 28.00 MiB
+最后结果: score=1 label=1 mask 非零=293121/1254400
+   (90.2s)
+
+完成: H:\trans\lmr_infer_dll\run_aux\out\benchmark.csv

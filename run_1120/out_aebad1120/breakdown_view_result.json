@@ -1,0 +1,33 @@
+{
+  "model": "limr_aebad_1120.onnx",
+  "model_input": "1120x1120",
+  "image": "h:\\trans\\lmr_infer_dll\\breakdown_view.png",
+  "image_size": "3024x3024",
+  "create_ms": 602.2,
+  "results": {
+    "predmask": {
+      "mask_mode": 0,
+      "threshold": null,
+      "score": 1.0,
+      "label": 1,
+      "mask_nonzero_at_model_res": 293110,
+      "defect_pixels_fullres": 2135596,
+      "defect_ratio_fullres": 0.233537,
+      "infer_ms": 159.26,
+      "overlay": "H:\\trans\\lmr_infer_dll\\run_1120\\out_aebad1120\\breakdown_view_predmask_overlay.png",
+      "mask": "H:\\trans\\lmr_infer_dll\\run_1120\\out_aebad1120\\breakdown_view_predmask_mask.png"
+    },
+    "thr": {
+      "mask_mode": 1,
+      "threshold": 0.7,
+      "score": 1.0,
+      "label": 1,
+      "mask_nonzero_at_model_res": 44743,
+      "defect_pixels_fullres": 325759,
+      "defect_ratio_fullres": 0.035623,
+      "infer_ms": 95.93,
+      "overlay": "H:\\trans\\lmr_infer_dll\\run_1120\\out_aebad1120\\breakdown_view_thr_overlay.png",
+      "mask": "H:\\trans\\lmr_infer_dll\\run_1120\\out_aebad1120\\breakdown_view_thr_mask.png"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+[INFO] Engine loaded from: h:\trans\limr_aebad_1120.fp16.1120x1120.onnx-b63b56eaa37c1cb6.engine
+图片   : h:\trans\lmr_infer_dll\breakdown_view.png  3024x3024
+引擎   : h:\trans\limr_aebad_1120.onnx  (加载/构建 602.2 ms)
+[pred_mask] score=1.000000 label=1 缺陷像素=2135596 (23.354%) 耗时=159.3 ms
+           叠加图 -> H:\trans\lmr_infer_dll\run_1120\out_aebad1120\breakdown_view_predmask_overlay.png
+           mask   -> H:\trans\lmr_infer_dll\run_1120\out_aebad1120\breakdown_view_predmask_mask.png
+[阈值 0.7] score=1.000000 label=1 缺陷像素=325759 (3.562%) 耗时=95.9 ms
+           叠加图 -> H:\trans\lmr_infer_dll\run_1120\out_aebad1120\breakdown_view_thr_overlay.png
+           mask   -> H:\trans\lmr_infer_dll\run_1120\out_aebad1120\breakdown_view_thr_mask.png
+JSON   -> H:\trans\lmr_infer_dll\run_1120\out_aebad1120\breakdown_view_result.json

@@ -1,0 +1,7 @@
+{
+  "engine": "h:\\trans\\limr_aebad_1120.fp16.1120x1120.onnx-b63b56eaa37c1cb6.engine",
+  "iters": 100,
+  "warmup": 20,
+  "engine_forward_with_h2d_ms": 87.409,
+  "engine_forward_only_ms": 85.0
+}

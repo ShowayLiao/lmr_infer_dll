@@ -58,6 +58,32 @@ public:
                                                     int profileHeight,
                                                     int profileWidth);
 
+    // 20261014 Aux Streams 对照实验：离线把 ONNX 构建成引擎文件。
+    //
+    // 该入口只在“构建期”使用，供 tools/limr_aux_builder.cpp 生成 A0–A3 对照组引擎；
+    // 构建参数与 load() 走到的 buildFromOnnx() 完全共用同一段代码，唯一差别是
+    // 多传入一个 maxAuxStreams，因此 A0–A3 之间不可能出现精度/Profile 漂移。
+    // 运行时推理路径（load/infer）不受影响，也不改动 DLL 的对外 C ABI。
+    struct BuildStats {
+        int requested_max_aux_streams = -1;  // -1 = 不设置，沿用 TensorRT 默认启发式
+        int actual_aux_streams = -1;         // 构建完成后 engine->getNbAuxStreams()
+        size_t engine_bytes = 0;             // 序列化引擎字节数
+        double build_seconds = 0.0;          // 构建耗时（含解析与 tactic 选择）
+    };
+
+    // maxAuxStreams < 0 表示不改动 TensorRT 的默认启发式；>= 0 时对应
+    // IBuilderConfig::setMaxAuxStreams()。失败返回 false 并打印诊断。
+    bool buildEngineFile(const std::string& onnxPath,
+                         const std::string& outputEnginePath,
+                         Precision precision,
+                         int dynamic_input_height,
+                         int dynamic_input_width,
+                         int maxAuxStreams = -1,
+                         BuildStats* stats = nullptr);
+
+    // 引擎实际使用的辅助流数量（<= 构建时的 maxAuxStreams）。未加载引擎时返回 -1。
+    int getNbAuxStreams() const;
+
     void infer(void* inputData, int batchSize = 1, cudaStream_t stream = nullptr);
 
     void* getBuffer(const std::string& name);
@@ -80,7 +106,13 @@ public:
 private:
     bool loadFromPlan(const std::string& enginePath);
     bool buildFromOnnx(const std::string& onnxPath, const std::string& enginePath,
-                       Precision precision, int dynamic_input_height, int dynamic_input_width);
+                       Precision precision, int dynamic_input_height, int dynamic_input_width,
+                       int maxAuxStreams);
+    // 解析 ONNX 并序列化引擎，只做“构建”这一半；调用方决定落到哪个路径。
+    static std::unique_ptr<nvinfer1::IHostMemory>
+    buildSerializedNetwork(const std::string& onnxPath, Precision precision,
+                           int dynamic_input_height, int dynamic_input_width,
+                           int maxAuxStreams, Logger& logger);
     bool saveEngine(const std::string& enginePath, const void* data, size_t size);
     std::vector<char> readBinaryFile(const std::string& path);
     bool allocateBuffers(int maxBatchSize);

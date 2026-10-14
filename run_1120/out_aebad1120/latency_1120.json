@@ -1,0 +1,44 @@
+{
+  "engine": "h:\\trans\\limr_aebad_1120.onnx",
+  "model_input": "1120x1120",
+  "mask_mode": 0,
+  "iters": 100,
+  "warmup": 20,
+  "create_ms": 627.1,
+  "call_overhead_floor_ms": 0.001,
+  "cases": {
+    "虚拟图 1120x1120": {
+      "input_size": "1120x1120",
+      "input_bytes_mb": 3.59,
+      "mean_ms": 86.065,
+      "median_ms": 85.9,
+      "min_ms": 84.352,
+      "p95_ms": 88.49,
+      "max_ms": 89.416,
+      "std_ms": 1.139,
+      "note": "纯色灰度 128（题述虚拟图，模型原生输入尺寸）"
+    },
+    "真实图 1120x1120": {
+      "input_size": "1120x1120",
+      "input_bytes_mb": 3.59,
+      "mean_ms": 86.405,
+      "median_ms": 86.368,
+      "min_ms": 84.678,
+      "p95_ms": 88.117,
+      "max_ms": 90.82,
+      "std_ms": 1.04,
+      "note": "breakdown_view 缩放到模型输入尺寸，H2D 3.8MB"
+    },
+    "真实图 3024x3024": {
+      "input_size": "3024x3024",
+      "input_bytes_mb": 26.16,
+      "mean_ms": 90.509,
+      "median_ms": 90.398,
+      "min_ms": 88.58,
+      "p95_ms": 92.964,
+      "max_ms": 95.213,
+      "std_ms": 1.245,
+      "note": "breakdown_view 原始尺寸，H2D 26.2MB + NPP 缩放更重"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+dll        : H:\trans\lmr_infer_dll\build\Release\lmr_infer.dll
+onnx       : h:\trans\limr_aebad_1120.onnx  (98.6 MB)
+model size : 1120x1120
+engine缓存 : 无 → 本次将新建（耗时较长）
+mask_mode  : 0 (模型自带 pred_mask)
+[INFO] Optimization profile configured
+[INFO] Engine saved to: h:\trans\limr_aebad_1120.fp16.1120x1120.onnx-b63b56eaa37c1cb6.engine (128214204 bytes)
+[INFO] Engine built from ONNX and saved to: h:\trans\limr_aebad_1120.fp16.1120x1120.onnx-b63b56eaa37c1cb6.engine
+lmr_create : OK, 耗时 182.6s
+新建引擎   : h:\trans\limr_aebad_1120.fp16.1120x1120.onnx-b63b56eaa37c1cb6.engine  (122.3 MB)
+冒烟推理   : rc=0 score=0.113767 label=0 mask非零=479/1254400  耗时 108.2 ms
+PASS: create -> infer -> destroy 全通

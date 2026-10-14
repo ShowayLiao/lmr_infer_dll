@@ -7,3 +7,13 @@ CMakeCache.txt
 CMakeFiles/
 __pycache__/
 *.pyc
+
+# TensorRT 引擎与 Aux Streams 实验的可再生产物（合计 1GB+）：
+# 引擎用 tools/limr_aux_builder.cpp 重建，输入用 tools/gen_aux_input.py 重建，
+# 但 *_overlap.txt / *.json 这类小体积的结论性元数据要保留。
+*.engine
+run_aux/in/
+run_aux/out/nsys/
+*.nsys-rep
+*.qdstrm
+*.sqlite

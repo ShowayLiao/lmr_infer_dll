@@ -1,0 +1,14 @@
+H:\trans\lmr_infer_dll\build\Release\limr_aux_bench.exe --mode engine-graph --engine H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux1.engine --id A1 --input-bytes H:\trans\lmr_infer_dll\run_aux\in\engine_1120.f32 --size 1120 --max-aux 1 --iters 300 --warmup 100 --rounds 3 --csv H:\trans\lmr_infer_dll\run_aux\out\benchmark.csv
+
+引擎 H:\trans\lmr_infer_dll\run_aux\engines_1120\limr_aebad_1120_aux1.engine
+  请求 maxAuxStreams=1, 实际 aux streams=1
+  TRT 声明设备显存需求: 1027.06 MiB
+  观测到的显存差(反序列化+缓冲): 1184.00 MiB
+  纯引擎前向 (900 次): mean 87.162 ms  p50 87.187 ms  p95 88.364 ms  std 0.722 ms
+    round 1: mean 86.936  p50 86.985  p95 88.175  std 0.800
+    round 2: mean 87.219  p50 87.206  p95 88.255  std 0.616
+    round 3: mean 87.330  p50 87.331  p95 88.536  std 0.680
+  ---- CUDA Graph 对照 ----
+  捕获节点数 387; graph launch (900 次): mean 85.115 ms  p50 85.125 ms  p95 86.275 ms  std 0.670 ms
+  相对普通 enqueueV3 的变化: 2.42 %
+

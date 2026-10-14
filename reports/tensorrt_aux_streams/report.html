@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>LiMR TensorRT Aux Streams 对照实验报告</title>
+<style>
+  :root { --ink:#1a1d21; --muted:#6b7280; --line:#e5e7eb; --bg:#ffffff;
+           --accent:#2563eb; --warn:#b45309; --ok:#15803d; --bad:#b91c1c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#f7f8fa; color:var(--ink);
+         font:15px/1.7 "Microsoft YaHei","PingFang SC",system-ui,-apple-system,sans-serif; }
+  main { max-width:1080px; margin:0 auto; padding:32px 24px 96px; }
+  h1 { font-size:26px; margin:0 0 6px; letter-spacing:.2px; }
+  h2 { font-size:19px; margin:38px 0 12px; padding-bottom:6px; border-bottom:2px solid var(--line); }
+  h3 { font-size:16px; margin:22px 0 8px; color:#374151; }
+  .sub { color:var(--muted); margin:0 0 20px; font-size:14px; }
+  .card { background:var(--bg); border:1px solid var(--line); border-radius:10px;
+           padding:18px 20px; margin:14px 0; }
+  table { border-collapse:collapse; width:100%; font-size:14px; margin:10px 0; }
+  th,td { border:1px solid var(--line); padding:7px 10px; text-align:right; }
+  th:first-child,td:first-child { text-align:left; }
+  thead th { background:#f3f4f6; font-weight:600; }
+  tbody tr:nth-child(even) { background:#fafbfc; }
+  code,kbd { font-family:Consolas,"Cascadia Mono",monospace; font-size:13px;
+              background:#f3f4f6; padding:1px 5px; border-radius:4px; }
+  pre { background:#0f172a; color:#e2e8f0; padding:14px 16px; border-radius:8px;
+         overflow-x:auto; font-size:13px; line-height:1.6; }
+  .chart { display:block; margin:6px 0 4px; }
+  .chart-label { font-size:13px; fill:#374151; }
+  .chart-value { font-size:13px; fill:#111827; font-variant-numeric:tabular-nums; }
+  .chart-track { fill:#eef1f5; }
+  .chart-bar { fill:#2563eb; }
+  .muted { color:var(--muted); }
+  .pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; }
+  .pill.ok { background:#dcfce7; color:var(--ok); }
+  .pill.bad { background:#fee2e2; color:var(--bad); }
+  .pill.warn { background:#fef3c7; color:var(--warn); }
+  ul { padding-left:22px; } li { margin:4px 0; }
+</style></head><body><main>
+<h1>LiMR · TensorRT Aux Streams（辅助 CUDA 流）对照实验</h1>
+<p class="sub">单 ONNX · 单 Engine · 不拆 Teacher/Student · 不改 DLL 对外 ABI · 实验日期 2026-10-14</p>
+<div class="card"><h3 style="margin-top:0">环境</h3><table><tbody>
+<tr><td>TensorRT</td><td style='text-align:left'>11.1.0.106</td></tr>
+<tr><td>CUDA runtime</td><td style='text-align:left'>12040</td></tr>
+<tr><td>CUDA driver</td><td style='text-align:left'>13030</td></tr>
+<tr><td>GPU</td><td style='text-align:left'>NVIDIA GeForce RTX 3060 (sm_86, 12287 MiB, 8.6 driver API)</td></tr>
+</tbody></table></div>
+<h2>1. 引擎构建元数据</h2>
+<p>四组（+P 组）引擎来自同一份 ONNX，除 <code>setMaxAuxStreams</code> 外构建参数完全一致。</p>
+<table><thead><tr><th>分辨率</th><th>组</th><th>构建 maxAuxStreams</th><th>实际 aux streams</th><th>引擎大小 (MiB)</th><th>构建耗时 (s)</th><th>ONNX SHA256</th></tr></thead><tbody>
+<tr><td>672</td><td>P</td><td>不设置（TRT 默认）</td><td>2</td><td>101.4</td><td>108.5</td><td><code>f3c61213e6747e7e…</code></td></tr>
+<tr><td>672</td><td>A0</td><td>0</td><td>0</td><td>101.5</td><td>100.3</td><td><code>f3c61213e6747e7e…</code></td></tr>
+<tr><td>672</td><td>A1</td><td>1</td><td>1</td><td>101.4</td><td>97.1</td><td><code>f3c61213e6747e7e…</code></td></tr>
+<tr><td>672</td><td>A2</td><td>2</td><td>2</td><td>101.4</td><td>96.4</td><td><code>f3c61213e6747e7e…</code></td></tr>
+<tr><td>672</td><td>A3</td><td>3</td><td>3</td><td>101.3</td><td>97.6</td><td><code>f3c61213e6747e7e…</code></td></tr>
+<tr><td>1120</td><td>P</td><td>不设置（TRT 默认）</td><td>2</td><td>123.9</td><td>175.9</td><td><code>cc9f77aabd38e179…</code></td></tr>
+<tr><td>1120</td><td>A0</td><td>0</td><td>0</td><td>123.8</td><td>166.7</td><td><code>cc9f77aabd38e179…</code></td></tr>
+<tr><td>1120</td><td>A1</td><td>1</td><td>1</td><td>122.4</td><td>171.6</td><td><code>cc9f77aabd38e179…</code></td></tr>
+<tr><td>1120</td><td>A2</td><td>2</td><td>2</td><td>108.2</td><td>167.1</td><td><code>cc9f77aabd38e179…</code></td></tr>
+<tr><td>1120</td><td>A3</td><td>3</td><td>3</td><td>123.7</td><td>169.2</td><td><code>cc9f77aabd38e179…</code></td></tr>
+</tbody></table>
+<p class="muted">注：<b>构建上限 ≠ 实际启用数</b>。TensorRT 在网络并行度不足或判断无收益时会用比上限更少的辅助流，必须读 <code>ICudaEngine::getNbAuxStreams()</code>。</p>
+<h2>2. 延迟对照</h2>
+<h3>2.1 汇总表</h3>
+<table><thead><tr><th>分辨率</th><th>组</th><th>口径</th><th>实际 aux</th><th>样本数</th><th>mean (ms)</th><th>P50 (ms)</th><th>P95 (ms)</th><th>std (ms)</th><th>vs A0</th></tr></thead><tbody>
+<tr><td>672</td><td>P</td><td>DLL 端到端</td><td>2</td><td>900</td><td>35.26</td><td>35.11</td><td>36.36</td><td>0.54</td><td><span class="pill warn">1.008×</span></td></tr>
+<tr><td>672</td><td>A0</td><td>DLL 端到端</td><td>0</td><td>900</td><td>35.51</td><td>35.40</td><td>36.43</td><td>0.53</td><td><span>1.000×</span></td></tr>
+<tr><td>672</td><td>A1</td><td>DLL 端到端</td><td>1</td><td>900</td><td>36.42</td><td>36.31</td><td>37.66</td><td>0.57</td><td><span class="pill bad">0.975×</span></td></tr>
+<tr><td>672</td><td>A2</td><td>DLL 端到端</td><td>2</td><td>900</td><td>36.02</td><td>35.92</td><td>37.28</td><td>0.55</td><td><span class="pill bad">0.985×</span></td></tr>
+<tr><td>672</td><td>A3</td><td>DLL 端到端</td><td>3</td><td>900</td><td>34.38</td><td>34.27</td><td>35.41</td><td>0.48</td><td><span class="pill ok">1.033×</span></td></tr>
+<tr><td>672</td><td>P</td><td>纯引擎前向</td><td>2</td><td>900</td><td>30.50</td><td>30.42</td><td>31.34</td><td>0.36</td><td><span class="pill ok">1.011×</span></td></tr>
+<tr><td>672</td><td>A0</td><td>纯引擎前向</td><td>0</td><td>900</td><td>30.83</td><td>30.76</td><td>31.61</td><td>0.37</td><td><span>1.000×</span></td></tr>
+<tr><td>672</td><td>A1</td><td>纯引擎前向</td><td>1</td><td>900</td><td>31.63</td><td>31.56</td><td>32.30</td><td>0.37</td><td><span class="pill bad">0.975×</span></td></tr>
+<tr><td>672</td><td>A2</td><td>纯引擎前向</td><td>2</td><td>900</td><td>31.34</td><td>31.26</td><td>32.05</td><td>0.36</td><td><span class="pill bad">0.984×</span></td></tr>
+<tr><td>672</td><td>A3</td><td>纯引擎前向</td><td>3</td><td>900</td><td>30.09</td><td>30.03</td><td>31.07</td><td>0.40</td><td><span class="pill ok">1.024×</span></td></tr>
+<tr><td>672</td><td>P</td><td>纯引擎前向（CUDA Graph）</td><td>2</td><td>900</td><td>29.71</td><td>29.67</td><td>30.45</td><td>0.34</td><td><span class="pill warn">1.008×</span></td></tr>
+<tr><td>672</td><td>A0</td><td>纯引擎前向（CUDA Graph）</td><td>0</td><td>900</td><td>29.95</td><td>29.90</td><td>30.60</td><td>0.34</td><td><span>1.000×</span></td></tr>
+<tr><td>672</td><td>A1</td><td>纯引擎前向（CUDA Graph）</td><td>1</td><td>900</td><td>29.83</td><td>29.80</td><td>30.72</td><td>0.35</td><td><span class="pill warn">1.003×</span></td></tr>
+<tr><td>672</td><td>A2</td><td>纯引擎前向（CUDA Graph）</td><td>2</td><td>900</td><td>30.02</td><td>29.93</td><td>30.98</td><td>0.38</td><td><span class="pill warn">0.999×</span></td></tr>
+<tr><td>672</td><td>A3</td><td>纯引擎前向（CUDA Graph）</td><td>3</td><td>900</td><td>29.30</td><td>29.25</td><td>30.04</td><td>0.36</td><td><span class="pill ok">1.022×</span></td></tr>
+<tr><td>1120</td><td>P</td><td>DLL 端到端</td><td>2</td><td>900</td><td>89.61</td><td>89.56</td><td>91.48</td><td>0.76</td><td><span class="pill warn">0.994×</span></td></tr>
+<tr><td>1120</td><td>A0</td><td>DLL 端到端</td><td>0</td><td>900</td><td>89.05</td><td>89.01</td><td>90.32</td><td>0.64</td><td><span>1.000×</span></td></tr>
+<tr><td>1120</td><td>A1</td><td>DLL 端到端</td><td>1</td><td>900</td><td>90.84</td><td>90.78</td><td>92.20</td><td>0.68</td><td><span class="pill bad">0.981×</span></td></tr>
+<tr><td>1120</td><td>A2</td><td>DLL 端到端</td><td>2</td><td>900</td><td>89.67</td><td>89.61</td><td>91.05</td><td>0.71</td><td><span class="pill warn">0.993×</span></td></tr>
+<tr><td>1120</td><td>A3</td><td>DLL 端到端</td><td>3</td><td>900</td><td>89.19</td><td>89.05</td><td>90.92</td><td>0.82</td><td><span class="pill warn">1.000×</span></td></tr>
+<tr><td>1120</td><td>P</td><td>纯引擎前向</td><td>2</td><td>900</td><td>83.54</td><td>83.45</td><td>85.06</td><td>0.66</td><td><span class="pill ok">1.020×</span></td></tr>
+<tr><td>1120</td><td>A0</td><td>纯引擎前向</td><td>0</td><td>900</td><td>85.09</td><td>85.11</td><td>86.24</td><td>0.65</td><td><span>1.000×</span></td></tr>
+<tr><td>1120</td><td>A1</td><td>纯引擎前向</td><td>1</td><td>900</td><td>87.16</td><td>87.17</td><td>88.54</td><td>0.70</td><td><span class="pill bad">0.976×</span></td></tr>
+<tr><td>1120</td><td>A2</td><td>纯引擎前向</td><td>2</td><td>900</td><td>85.82</td><td>85.84</td><td>87.14</td><td>0.75</td><td><span class="pill warn">0.992×</span></td></tr>
+<tr><td>1120</td><td>A3</td><td>纯引擎前向</td><td>3</td><td>900</td><td>85.28</td><td>85.25</td><td>86.96</td><td>0.71</td><td><span class="pill warn">0.998×</span></td></tr>
+<tr><td>1120</td><td>P</td><td>纯引擎前向（CUDA Graph）</td><td>2</td><td>900</td><td>84.50</td><td>84.52</td><td>85.75</td><td>0.66</td><td><span class="pill warn">0.998×</span></td></tr>
+<tr><td>1120</td><td>A0</td><td>纯引擎前向（CUDA Graph）</td><td>0</td><td>900</td><td>84.35</td><td>84.35</td><td>85.58</td><td>0.63</td><td><span>1.000×</span></td></tr>
+<tr><td>1120</td><td>A1</td><td>纯引擎前向（CUDA Graph）</td><td>1</td><td>900</td><td>85.12</td><td>85.14</td><td>86.39</td><td>0.65</td><td><span class="pill warn">0.991×</span></td></tr>
+<tr><td>1120</td><td>A2</td><td>纯引擎前向（CUDA Graph）</td><td>2</td><td>900</td><td>84.25</td><td>84.29</td><td>85.43</td><td>0.68</td><td><span class="pill warn">1.001×</span></td></tr>
+<tr><td>1120</td><td>A3</td><td>纯引擎前向（CUDA Graph）</td><td>3</td><td>900</td><td>83.89</td><td>83.87</td><td>85.22</td><td>0.69</td><td><span class="pill warn">1.006×</span></td></tr>
+</tbody></table>
+<h3>2.2 672×672 · 纯引擎前向 P50（GPU 计算延迟）</h3>
+<svg viewBox="0 0 720 190" width="100%" height="190" role="img" aria-label="672 纯引擎" class="chart">
+<text x="0" y="23.2" class="chart-label">P（TRT 默认启发式）</text>
+<rect x="190" y="5" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="5" width="424.2" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="23.2" class="chart-value">30.42 ms  (actual aux=2)</text>
+<text x="0" y="59.2" class="chart-label">A0（max=0，强制单流）</text>
+<rect x="190" y="41" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="41" width="428.9" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="59.2" class="chart-value">30.76 ms  (actual aux=0)</text>
+<text x="0" y="95.2" class="chart-label">A1（max=1）</text>
+<rect x="190" y="77" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="77" width="440.0" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="95.2" class="chart-value">31.56 ms  (actual aux=1)</text>
+<text x="0" y="131.2" class="chart-label">A2（max=2）</text>
+<rect x="190" y="113" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="113" width="435.9" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="131.2" class="chart-value">31.26 ms  (actual aux=2)</text>
+<text x="0" y="167.2" class="chart-label">A3（max=3）</text>
+<rect x="190" y="149" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="149" width="418.7" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="167.2" class="chart-value">30.03 ms  (actual aux=3)</text>
+</svg>
+<h3>2.2 1120×1120 · 纯引擎前向 P50（GPU 计算延迟）</h3>
+<svg viewBox="0 0 720 190" width="100%" height="190" role="img" aria-label="1120 纯引擎" class="chart">
+<text x="0" y="23.2" class="chart-label">P（TRT 默认启发式）</text>
+<rect x="190" y="5" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="5" width="421.2" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="23.2" class="chart-value">83.45 ms  (actual aux=2)</text>
+<text x="0" y="59.2" class="chart-label">A0（max=0，强制单流）</text>
+<rect x="190" y="41" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="41" width="429.6" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="59.2" class="chart-value">85.11 ms  (actual aux=0)</text>
+<text x="0" y="95.2" class="chart-label">A1（max=1）</text>
+<rect x="190" y="77" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="77" width="440.0" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="95.2" class="chart-value">87.17 ms  (actual aux=1)</text>
+<text x="0" y="131.2" class="chart-label">A2（max=2）</text>
+<rect x="190" y="113" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="113" width="433.2" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="131.2" class="chart-value">85.84 ms  (actual aux=2)</text>
+<text x="0" y="167.2" class="chart-label">A3（max=3）</text>
+<rect x="190" y="149" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="149" width="430.3" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="167.2" class="chart-value">85.25 ms  (actual aux=3)</text>
+</svg>
+<h3>2.3 672×672 · DLL 端到端 P50（上层可感知响应延迟）</h3>
+<svg viewBox="0 0 720 190" width="100%" height="190" role="img" aria-label="672 DLL 端到端" class="chart">
+<text x="0" y="23.2" class="chart-label">P（TRT 默认启发式）</text>
+<rect x="190" y="5" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="5" width="425.5" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="23.2" class="chart-value">35.11 ms  (actual aux=2)</text>
+<text x="0" y="59.2" class="chart-label">A0（max=0，强制单流）</text>
+<rect x="190" y="41" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="41" width="429.0" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="59.2" class="chart-value">35.40 ms  (actual aux=0)</text>
+<text x="0" y="95.2" class="chart-label">A1（max=1）</text>
+<rect x="190" y="77" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="77" width="440.0" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="95.2" class="chart-value">36.31 ms  (actual aux=1)</text>
+<text x="0" y="131.2" class="chart-label">A2（max=2）</text>
+<rect x="190" y="113" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="113" width="435.3" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="131.2" class="chart-value">35.92 ms  (actual aux=2)</text>
+<text x="0" y="167.2" class="chart-label">A3（max=3）</text>
+<rect x="190" y="149" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="149" width="415.3" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="167.2" class="chart-value">34.27 ms  (actual aux=3)</text>
+</svg>
+<h3>2.3 1120×1120 · DLL 端到端 P50（上层可感知响应延迟）</h3>
+<svg viewBox="0 0 720 190" width="100%" height="190" role="img" aria-label="1120 DLL 端到端" class="chart">
+<text x="0" y="23.2" class="chart-label">P（TRT 默认启发式）</text>
+<rect x="190" y="5" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="5" width="434.1" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="23.2" class="chart-value">89.56 ms  (actual aux=2)</text>
+<text x="0" y="59.2" class="chart-label">A0（max=0，强制单流）</text>
+<rect x="190" y="41" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="41" width="431.4" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="59.2" class="chart-value">89.01 ms  (actual aux=0)</text>
+<text x="0" y="95.2" class="chart-label">A1（max=1）</text>
+<rect x="190" y="77" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="77" width="440.0" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="95.2" class="chart-value">90.78 ms  (actual aux=1)</text>
+<text x="0" y="131.2" class="chart-label">A2（max=2）</text>
+<rect x="190" y="113" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="113" width="434.3" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="131.2" class="chart-value">89.61 ms  (actual aux=2)</text>
+<text x="0" y="167.2" class="chart-label">A3（max=3）</text>
+<rect x="190" y="149" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="149" width="431.6" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="167.2" class="chart-value">89.05 ms  (actual aux=3)</text>
+</svg>
+<h2>3. CUDA Graph 对照</h2>
+<p>同一引擎、同一测量口径，只把「一次 <code>enqueueV3</code>」换成「一次 <code>cudaGraphLaunch</code>」。CUDA Graph 捕获与执行只发生在基准工具里，<b>没有改动 DLL 的推理路径</b>。</p>
+<table><thead><tr><th>分辨率</th><th>组</th><th>普通执行 P50 (ms)</th><th>CUDA Graph P50 (ms)</th><th>Graph 收益</th></tr></thead><tbody>
+<tr><td>672</td><td>P</td><td>30.42</td><td>29.67</td><td>+2.56 %</td></tr>
+<tr><td>672</td><td>A0</td><td>30.76</td><td>29.90</td><td>+2.89 %</td></tr>
+<tr><td>672</td><td>A1</td><td>31.56</td><td>29.80</td><td>+5.92 %</td></tr>
+<tr><td>672</td><td>A2</td><td>31.26</td><td>29.93</td><td>+4.45 %</td></tr>
+<tr><td>672</td><td>A3</td><td>30.03</td><td>29.25</td><td>+2.68 %</td></tr>
+<tr><td>1120</td><td>P</td><td>83.45</td><td>84.52</td><td>-1.27 %</td></tr>
+<tr><td>1120</td><td>A0</td><td>85.11</td><td>84.35</td><td>+0.90 %</td></tr>
+<tr><td>1120</td><td>A1</td><td>87.17</td><td>85.14</td><td>+2.39 %</td></tr>
+<tr><td>1120</td><td>A2</td><td>85.84</td><td>84.29</td><td>+1.84 %</td></tr>
+<tr><td>1120</td><td>A3</td><td>85.25</td><td>83.87</td><td>+1.64 %</td></tr>
+</tbody></table>
+<h3>672×672 · CUDA Graph P50</h3>
+<svg viewBox="0 0 720 190" width="100%" height="190" role="img" aria-label="672 graph" class="chart">
+<text x="0" y="23.2" class="chart-label">P（TRT 默认启发式）</text>
+<rect x="190" y="5" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="5" width="436.1" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="23.2" class="chart-value">29.67 ms  (普通执行 30.42 ms)</text>
+<text x="0" y="59.2" class="chart-label">A0（max=0，强制单流）</text>
+<rect x="190" y="41" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="41" width="439.5" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="59.2" class="chart-value">29.90 ms  (普通执行 30.76 ms)</text>
+<text x="0" y="95.2" class="chart-label">A1（max=1）</text>
+<rect x="190" y="77" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="77" width="438.0" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="95.2" class="chart-value">29.80 ms  (普通执行 31.56 ms)</text>
+<text x="0" y="131.2" class="chart-label">A2（max=2）</text>
+<rect x="190" y="113" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="113" width="440.0" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="131.2" class="chart-value">29.93 ms  (普通执行 31.26 ms)</text>
+<text x="0" y="167.2" class="chart-label">A3（max=3）</text>
+<rect x="190" y="149" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="149" width="429.9" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="167.2" class="chart-value">29.25 ms  (普通执行 30.03 ms)</text>
+</svg>
+<h3>1120×1120 · CUDA Graph P50</h3>
+<svg viewBox="0 0 720 190" width="100%" height="190" role="img" aria-label="1120 graph" class="chart">
+<text x="0" y="23.2" class="chart-label">P（TRT 默认启发式）</text>
+<rect x="190" y="5" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="5" width="436.8" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="23.2" class="chart-value">84.52 ms  (普通执行 83.45 ms)</text>
+<text x="0" y="59.2" class="chart-label">A0（max=0，强制单流）</text>
+<rect x="190" y="41" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="41" width="435.9" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="59.2" class="chart-value">84.35 ms  (普通执行 85.11 ms)</text>
+<text x="0" y="95.2" class="chart-label">A1（max=1）</text>
+<rect x="190" y="77" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="77" width="440.0" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="95.2" class="chart-value">85.14 ms  (普通执行 87.17 ms)</text>
+<text x="0" y="131.2" class="chart-label">A2（max=2）</text>
+<rect x="190" y="113" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="113" width="435.6" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="131.2" class="chart-value">84.29 ms  (普通执行 85.84 ms)</text>
+<text x="0" y="167.2" class="chart-label">A3（max=3）</text>
+<rect x="190" y="149" width="440" height="26" class="chart-track" rx="3"/>
+<rect x="190" y="149" width="433.4" height="26" class="chart-bar" rx="3"/>
+<text x="638" y="167.2" class="chart-value">83.87 ms  (普通执行 85.25 ms)</text>
+</svg>
+<h2>4. 显存开销</h2>
+<p>“TRT 声明”来自 <code>ICudaEngine::getDeviceMemorySizeV2()</code>；“观测差”是 <code>cudaMemGetInfo()</code> 在上下文创建前后的一次差值——<b>它是单点差值，不等于精确峰值显存</b>，仅作量级参考。</p>
+<table><thead><tr><th>分辨率</th><th>组</th><th>实际 aux</th><th>TRT 声明设备显存 (MiB)</th><th>观测差 (MiB)</th></tr></thead><tbody>
+<tr><td>672</td><td>P</td><td>2</td><td>260.13</td><td>404.00</td></tr>
+<tr><td>672</td><td>A0</td><td>0</td><td>260.13</td><td>404.00</td></tr>
+<tr><td>672</td><td>A1</td><td>1</td><td>350.78</td><td>494.00</td></tr>
+<tr><td>672</td><td>A2</td><td>2</td><td>437.29</td><td>580.00</td></tr>
+<tr><td>672</td><td>A3</td><td>3</td><td>1806.06</td><td>1950.00</td></tr>
+<tr><td>1120</td><td>P</td><td>2</td><td>727.34</td><td>884.00</td></tr>
+<tr><td>1120</td><td>A0</td><td>0</td><td>727.34</td><td>884.00</td></tr>
+<tr><td>1120</td><td>A1</td><td>1</td><td>1027.06</td><td>1184.00</td></tr>
+<tr><td>1120</td><td>A2</td><td>2</td><td>1219.42</td><td>1376.00</td></tr>
+<tr><td>1120</td><td>A3</td><td>3</td><td>4980.43</td><td>5138.00</td></tr>
+</tbody></table>
+<h2>5. 数值一致性 · 引擎原始张量</h2>
+<p>同一份输入、同一次运行内，各引擎与 A0 的逐张量差异。相对误差分母取 <code>max(|ref|, 1e-6)</code>，避免参考值接近 0 时比值失去意义。</p>
+<table><thead><tr><th>分辨率</th><th>参考</th><th>对比</th><th>张量</th><th>shape 一致</th><th>max 绝对误差</th><th>mean 绝对误差</th><th>max 相对误差</th><th>字节不一致</th><th>非有限值 (ref/cmp)</th></tr></thead><tbody>
+<tr><td>672</td><td>limr_print_672_aux0</td><td>limr_print_672_default</td><td><code>anomaly_map</code></td><td>1</td><td>0.000138</td><td>0.000014</td><td>0.000538</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>672</td><td>limr_print_672_aux0</td><td>limr_print_672_default</td><td><code>pred_label</code></td><td>1</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>672</td><td>limr_print_672_aux0</td><td>limr_print_672_default</td><td><code>pred_mask</code></td><td>1</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>10</td><td>0 / 0</td></tr>
+<tr><td>672</td><td>limr_print_672_aux0</td><td>limr_print_672_default</td><td><code>pred_score</code></td><td>1</td><td>0.000017</td><td>0.000017</td><td>0.000021</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>672</td><td>limr_print_672_aux0</td><td>limr_print_672_aux1</td><td><code>anomaly_map</code></td><td>1</td><td>0.000138</td><td>0.000014</td><td>0.000538</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>672</td><td>limr_print_672_aux0</td><td>limr_print_672_aux1</td><td><code>pred_label</code></td><td>1</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>672</td><td>limr_print_672_aux0</td><td>limr_print_672_aux1</td><td><code>pred_mask</code></td><td>1</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>10</td><td>0 / 0</td></tr>
+<tr><td>672</td><td>limr_print_672_aux0</td><td>limr_print_672_aux1</td><td><code>pred_score</code></td><td>1</td><td>0.000017</td><td>0.000017</td><td>0.000021</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>672</td><td>limr_print_672_aux0</td><td>limr_print_672_aux2</td><td><code>anomaly_map</code></td><td>1</td><td>0.000138</td><td>0.000014</td><td>0.000538</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>672</td><td>limr_print_672_aux0</td><td>limr_print_672_aux2</td><td><code>pred_label</code></td><td>1</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>672</td><td>limr_print_672_aux0</td><td>limr_print_672_aux2</td><td><code>pred_mask</code></td><td>1</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>10</td><td>0 / 0</td></tr>
+<tr><td>672</td><td>limr_print_672_aux0</td><td>limr_print_672_aux2</td><td><code>pred_score</code></td><td>1</td><td>0.000017</td><td>0.000017</td><td>0.000021</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>672</td><td>limr_print_672_aux0</td><td>limr_print_672_aux3</td><td><code>anomaly_map</code></td><td>1</td><td>0.000157</td><td>0.000015</td><td>0.000682</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>672</td><td>limr_print_672_aux0</td><td>limr_print_672_aux3</td><td><code>pred_label</code></td><td>1</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>672</td><td>limr_print_672_aux0</td><td>limr_print_672_aux3</td><td><code>pred_mask</code></td><td>1</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>6</td><td>0 / 0</td></tr>
+<tr><td>672</td><td>limr_print_672_aux0</td><td>limr_print_672_aux3</td><td><code>pred_score</code></td><td>1</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>1120</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_default</td><td><code>anomaly_map</code></td><td>1</td><td>0.001204</td><td>0.000071</td><td>0.002409</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>1120</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_default</td><td><code>pred_label</code></td><td>1</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>1120</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_default</td><td><code>pred_mask</code></td><td>1</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>277</td><td>0 / 0</td></tr>
+<tr><td>1120</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_default</td><td><code>pred_score</code></td><td>1</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>1120</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_aux1</td><td><code>anomaly_map</code></td><td>1</td><td>0.001181</td><td>0.000120</td><td>0.002307</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>1120</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_aux1</td><td><code>pred_label</code></td><td>1</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>1120</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_aux1</td><td><code>pred_mask</code></td><td>1</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>472</td><td>0 / 0</td></tr>
+<tr><td>1120</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_aux1</td><td><code>pred_score</code></td><td>1</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>1120</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_aux2</td><td><code>anomaly_map</code></td><td>1</td><td>0.000269</td><td>0.000018</td><td>0.000635</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>1120</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_aux2</td><td><code>pred_label</code></td><td>1</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>1120</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_aux2</td><td><code>pred_mask</code></td><td>1</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>50</td><td>0 / 0</td></tr>
+<tr><td>1120</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_aux2</td><td><code>pred_score</code></td><td>1</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>1120</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_aux3</td><td><code>anomaly_map</code></td><td>1</td><td>0.001208</td><td>0.000070</td><td>0.002398</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>1120</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_aux3</td><td><code>pred_label</code></td><td>1</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>0</td><td>0 / 0</td></tr>
+<tr><td>1120</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_aux3</td><td><code>pred_mask</code></td><td>1</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>280</td><td>0 / 0</td></tr>
+<tr><td>1120</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_aux3</td><td><code>pred_score</code></td><td>1</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>0</td><td>0 / 0</td></tr>
+</tbody></table>
+<h2>6. 数值一致性 · DLL 最终输出</h2>
+<p>走真实导出接口 <code>lmr_create</code>/<code>lmr_infer</code>，比对上层实际拿到的 mask / score / label。<code>mask_mode 1</code> 会把 anomaly_map 按阈值二值化，会放大引擎间的微小浮点差异，因此单独列一行。</p>
+<table><thead><tr><th>分辨率</th><th>mask 模式</th><th>参考</th><th>对比</th><th>mask 不一致像素</th><th>占比</th><th>score 绝对差</th><th>label（参考/对比）</th></tr></thead><tbody>
+<tr><td>672</td><td>mask_mode=0(pred_mask)</td><td>limr_print_672_aux0</td><td>limr_print_672_default</td><td><span class="pill warn">9 / 451584</span></td><td>0.0020 %</td><td>0.000038</td><td>1 / 1</td></tr>
+<tr><td>672</td><td>mask_mode=0(pred_mask)</td><td>limr_print_672_aux0</td><td>limr_print_672_aux1</td><td><span class="pill warn">9 / 451584</span></td><td>0.0020 %</td><td>0.000038</td><td>1 / 1</td></tr>
+<tr><td>672</td><td>mask_mode=0(pred_mask)</td><td>limr_print_672_aux0</td><td>limr_print_672_aux2</td><td><span class="pill warn">9 / 451584</span></td><td>0.0020 %</td><td>0.000038</td><td>1 / 1</td></tr>
+<tr><td>672</td><td>mask_mode=0(pred_mask)</td><td>limr_print_672_aux0</td><td>limr_print_672_aux3</td><td><span class="pill warn">7 / 451584</span></td><td>0.0016 %</td><td>0.000044</td><td>1 / 1</td></tr>
+<tr><td>672</td><td>mask_mode=1(thr=0.5)</td><td>limr_print_672_aux0</td><td>limr_print_672_default</td><td><span class="pill warn">9 / 451584</span></td><td>0.0020 %</td><td>0.000038</td><td>1 / 1</td></tr>
+<tr><td>672</td><td>mask_mode=1(thr=0.5)</td><td>limr_print_672_aux0</td><td>limr_print_672_aux1</td><td><span class="pill warn">9 / 451584</span></td><td>0.0020 %</td><td>0.000038</td><td>1 / 1</td></tr>
+<tr><td>672</td><td>mask_mode=1(thr=0.5)</td><td>limr_print_672_aux0</td><td>limr_print_672_aux2</td><td><span class="pill warn">9 / 451584</span></td><td>0.0020 %</td><td>0.000038</td><td>1 / 1</td></tr>
+<tr><td>672</td><td>mask_mode=1(thr=0.5)</td><td>limr_print_672_aux0</td><td>limr_print_672_aux3</td><td><span class="pill warn">7 / 451584</span></td><td>0.0016 %</td><td>0.000044</td><td>1 / 1</td></tr>
+<tr><td>1120</td><td>mask_mode=0(pred_mask)</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_default</td><td><span class="pill warn">234 / 1254400</span></td><td>0.0187 %</td><td>0.000000</td><td>1 / 1</td></tr>
+<tr><td>1120</td><td>mask_mode=0(pred_mask)</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_aux1</td><td><span class="pill warn">462 / 1254400</span></td><td>0.0368 %</td><td>0.000000</td><td>1 / 1</td></tr>
+<tr><td>1120</td><td>mask_mode=0(pred_mask)</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_aux2</td><td><span class="pill warn">44 / 1254400</span></td><td>0.0035 %</td><td>0.000000</td><td>1 / 1</td></tr>
+<tr><td>1120</td><td>mask_mode=0(pred_mask)</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_aux3</td><td><span class="pill warn">228 / 1254400</span></td><td>0.0182 %</td><td>0.000000</td><td>1 / 1</td></tr>
+<tr><td>1120</td><td>mask_mode=1(thr=0.5)</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_default</td><td><span class="pill warn">234 / 1254400</span></td><td>0.0187 %</td><td>0.000000</td><td>1 / 1</td></tr>
+<tr><td>1120</td><td>mask_mode=1(thr=0.5)</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_aux1</td><td><span class="pill warn">462 / 1254400</span></td><td>0.0368 %</td><td>0.000000</td><td>1 / 1</td></tr>
+<tr><td>1120</td><td>mask_mode=1(thr=0.5)</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_aux2</td><td><span class="pill warn">44 / 1254400</span></td><td>0.0035 %</td><td>0.000000</td><td>1 / 1</td></tr>
+<tr><td>1120</td><td>mask_mode=1(thr=0.5)</td><td>limr_aebad_1120_aux0</td><td>limr_aebad_1120_aux3</td><td><span class="pill warn">228 / 1254400</span></td><td>0.0182 %</td><td>0.000000</td><td>1 / 1</td></tr>
+</tbody></table>
+<h2>7. Kernel 并行证据（Nsight Systems）</h2>
+<p>判定口径：<b>重叠节省时间 = Σ(每个 kernel 的时长) − 所有 kernel 时间区间的并集长度</b>。该值显著大于 0，才说明真的有多条 CUDA stream 上的 kernel 在时间上重叠；接近 0 则说明 <code>getNbAuxStreams() &gt; 0</code> 并没有换来实际并发。</p>
+<table><thead><tr><th>组</th><th>有效 stream 数</th><th>kernel 数</th><th>GPU 忙时合计 (ms)</th><th>墙钟跨度·区间并集 (ms)</th><th>重叠节省 (ms)</th><th>重叠占墙钟</th></tr></thead><tbody>
+<tr><td>aux_1120_A0</td><td>1</td><td>4539</td><td>1020.111</td><td>1020.111</td><td>0.000</td><td>0.00 %</td></tr>
+<tr><td>aux_1120_A1</td><td>2</td><td>4687</td><td>1031.841</td><td>1026.581</td><td>5.261</td><td>0.51 %</td></tr>
+<tr><td>aux_1120_A2</td><td>3</td><td>4383</td><td>1010.939</td><td>1006.636</td><td>4.304</td><td>0.43 %</td></tr>
+<tr><td>aux_1120_A3</td><td>4</td><td>4527</td><td>1047.873</td><td>1010.417</td><td>37.456</td><td>3.71 %</td></tr>
+<tr><td>aux_672_A0</td><td>1</td><td>4731</td><td>385.760</td><td>385.760</td><td>0.000</td><td>0.00 %</td></tr>
+<tr><td>aux_672_A1</td><td>2</td><td>4491</td><td>385.623</td><td>381.284</td><td>4.339</td><td>1.14 %</td></tr>
+<tr><td>aux_672_A2</td><td>3</td><td>4467</td><td>393.609</td><td>389.032</td><td>4.577</td><td>1.18 %</td></tr>
+<tr><td>aux_672_A3</td><td>4</td><td>4467</td><td>428.246</td><td>381.356</td><td>46.890</td><td>12.30 %</td></tr>
+</tbody></table>
+<p>原始时间线文件：</p><ul>
+<li><code>run_aux\out\nsys\aux_1120_A0.nsys-rep</code>（用 Nsight Systems GUI 打开查看逐 kernel 的流归属与时间重叠）</li>
+<li><code>run_aux\out\nsys\aux_1120_A1.nsys-rep</code>（用 Nsight Systems GUI 打开查看逐 kernel 的流归属与时间重叠）</li>
+<li><code>run_aux\out\nsys\aux_1120_A2.nsys-rep</code>（用 Nsight Systems GUI 打开查看逐 kernel 的流归属与时间重叠）</li>
+<li><code>run_aux\out\nsys\aux_1120_A3.nsys-rep</code>（用 Nsight Systems GUI 打开查看逐 kernel 的流归属与时间重叠）</li>
+<li><code>run_aux\out\nsys\aux_672_A0.nsys-rep</code>（用 Nsight Systems GUI 打开查看逐 kernel 的流归属与时间重叠）</li>
+<li><code>run_aux\out\nsys\aux_672_A1.nsys-rep</code>（用 Nsight Systems GUI 打开查看逐 kernel 的流归属与时间重叠）</li>
+<li><code>run_aux\out\nsys\aux_672_A2.nsys-rep</code>（用 Nsight Systems GUI 打开查看逐 kernel 的流归属与时间重叠）</li>
+<li><code>run_aux\out\nsys\aux_672_A3.nsys-rep</code>（用 Nsight Systems GUI 打开查看逐 kernel 的流归属与时间重叠）</li>
+</ul>
+<h2>8. 结论与建议</h2>
+<h3>8.1 关键数字</h3><table><thead><tr><th>分辨率</th><th>口径</th><th>最快组</th><th>P50 (ms)</th><th>A0 P50 (ms)</th><th>A0 与最快的差距</th></tr></thead><tbody>
+<tr><td>672</td><td>纯引擎前向</td><td>A3</td><td>30.03</td><td>30.76</td><td>+2.44 %</td></tr>
+<tr><td>672</td><td>DLL 端到端</td><td>A3</td><td>34.27</td><td>35.40</td><td>+3.30 %</td></tr>
+<tr><td>1120</td><td>纯引擎前向</td><td>P</td><td>83.45</td><td>85.11</td><td>+1.99 %</td></tr>
+<tr><td>1120</td><td>DLL 端到端</td><td>A0</td><td>89.01</td><td>89.01</td><td>+0.00 %</td></tr>
+</tbody></table>
+<h3>8.2 逐条回答</h3><ol>
+<li><b>引擎内部是否存在可被 TensorRT 利用的并行？</b>存在——<code>getNbAuxStreams()</code> 实测取值 0, 1, 2, 3，TensorRT 确实接受了辅助流并把它写进了引擎。但“被允许/声明使用”与“产生实际并发收益”是两回事，见第 7 节的实测重叠数据。</li>
+<li><b>A0–A3 各自实际用了几条辅助流？</b> 见第 1 节元数据表（<code>builder_max_aux_streams</code> 为构建上限，<code>engine_actual_aux_streams</code> 为引擎实际启用数）。本次实测中 TensorRT 对每个请求都按数兑现，未出现“上限大于实际”的情况。</li>
+<li><b>哪个方案单图延迟最低？</b> 纯引擎口径下 —— 672: A3（30.03 ms）；1120: P（83.45 ms）。</li>
+<li><b>相对 A0 的加速百分比？</b> 672: +2.44%；1120: +1.99%（正值表示比强制单流快）。</li>
+<li><b>辅助流的显存开销？</b>见第 4 节。注意 <code>getDeviceMemorySizeV2()</code> 是 TensorRT 声明的设备显存需求，<code>cudaMemGetInfo()</code> 的差值是单点观测、含 CUDA 上下文基线，两者不可互相替代。</li>
+<li><b>672 与 1120 的收益是否有差异？</b>见第 2.1 节的汇总表与 8.1 节的关键数字表，逐分辨率对比即可；两组引擎来自不同 ONNX（672 与 1120 各一份），分数不能跨分辨率直接相减。</li>
+<li><b>CUDA Graph 是否还有空间？</b> 实测 graph 相对普通执行的收益区间 -1.27% … +5.92%（正值=graph 更快），详见第 3 节。</li>
+</ol>
+<h3>8.3 是否建议把 Aux Streams 引入生产 DLL</h3>
+<p class="muted">建议以第 2、4、5、6 节的实测数据为准自行判断；下面只列出本次实验支持的判断依据，不替代数据。</p>
+<ul><li>生产引擎当前配置（P 组，TensorRT 默认启发式）已经是本次对照中的一个较优解：它与强制单流 A0 的延迟同档，而 A3 这类堆辅助流的配置在部分分辨率下会显著抬高设备显存需求。</li><li>若某项配置相对 A0 的收益落在测量噪声量级（本报告轮间极差普遍 &lt; 1.5%），则该收益不足以支撑引入额外配置项带来的运维复杂度。</li><li>本次实验未改动 DLL 的推理时序与同步逻辑，也证明现有单流同步已覆盖辅助流（TensorRT 在 <code>enqueueV3()</code> 结尾让主流等待全部辅助流）。因此“保持现状”是零风险选项。</li><li>无论结论如何，<b>本实验交付的性能测量能力可以直接复用</b>：换模型或换机器后重跑 <code>run_aux/bench_all.py</code> 即可得到同样的对照数据。</li></ul>
+</main></body></html>

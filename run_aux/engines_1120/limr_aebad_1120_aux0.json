@@ -1,0 +1,17 @@
+{
+  "id": "A0",
+  "engine_path": "H:\\trans\\lmr_infer_dll\\run_aux\\engines_1120\\limr_aebad_1120_aux0.engine",
+  "onnx_path": "H:\\trans\\limr_aebad_1120.onnx",
+  "onnx_sha256": "cc9f77aabd38e179cdc80cfbb84c0dd188240c16610254a3ed0cfa6064002876",
+  "input_size": 1120,
+  "precision": "FP16",
+  "builder_max_aux_streams": 0,
+  "engine_actual_aux_streams": 0,
+  "workspace_limit_bytes": 1073741824,
+  "build_seconds": 166.700,
+  "engine_bytes": 129822116,
+  "tensorrt_version": "11.1.0.106",
+  "cuda_runtime_version": 12040,
+  "cuda_driver_version": 13030,
+  "gpu": "NVIDIA GeForce RTX 3060 (sm_86, 12287 MiB, 8.6 driver API)"
+}

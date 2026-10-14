@@ -1,0 +1,17 @@
+resolution,mode_setting,ref_id,cmp_id,mask_mismatch_pixels,mask_total_pixels,mask_mismatch_ratio,score_ref,score_cmp,score_abs_diff,label_ref,label_cmp,label_equal
+672,mask_mode=0(pred_mask),limr_print_672_aux0,limr_print_672_default,9,451584,0.0020,0.799284,0.799246,0.000038,1,1,1
+672,mask_mode=0(pred_mask),limr_print_672_aux0,limr_print_672_aux1,9,451584,0.0020,0.799284,0.799246,0.000038,1,1,1
+672,mask_mode=0(pred_mask),limr_print_672_aux0,limr_print_672_aux2,9,451584,0.0020,0.799284,0.799246,0.000038,1,1,1
+672,mask_mode=0(pred_mask),limr_print_672_aux0,limr_print_672_aux3,7,451584,0.0016,0.799284,0.799240,0.000044,1,1,1
+672,mask_mode=1(thr=0.5),limr_print_672_aux0,limr_print_672_default,9,451584,0.0020,0.799284,0.799246,0.000038,1,1,1
+672,mask_mode=1(thr=0.5),limr_print_672_aux0,limr_print_672_aux1,9,451584,0.0020,0.799284,0.799246,0.000038,1,1,1
+672,mask_mode=1(thr=0.5),limr_print_672_aux0,limr_print_672_aux2,9,451584,0.0020,0.799284,0.799246,0.000038,1,1,1
+672,mask_mode=1(thr=0.5),limr_print_672_aux0,limr_print_672_aux3,7,451584,0.0016,0.799284,0.799240,0.000044,1,1,1
+1120,mask_mode=0(pred_mask),limr_aebad_1120_aux0,limr_aebad_1120_default,234,1254400,0.0187,1.000000,1.000000,0.000000,1,1,1
+1120,mask_mode=0(pred_mask),limr_aebad_1120_aux0,limr_aebad_1120_aux1,462,1254400,0.0368,1.000000,1.000000,0.000000,1,1,1
+1120,mask_mode=0(pred_mask),limr_aebad_1120_aux0,limr_aebad_1120_aux2,44,1254400,0.0035,1.000000,1.000000,0.000000,1,1,1
+1120,mask_mode=0(pred_mask),limr_aebad_1120_aux0,limr_aebad_1120_aux3,228,1254400,0.0182,1.000000,1.000000,0.000000,1,1,1
+1120,mask_mode=1(thr=0.5),limr_aebad_1120_aux0,limr_aebad_1120_default,234,1254400,0.0187,1.000000,1.000000,0.000000,1,1,1
+1120,mask_mode=1(thr=0.5),limr_aebad_1120_aux0,limr_aebad_1120_aux1,462,1254400,0.0368,1.000000,1.000000,0.000000,1,1,1
+1120,mask_mode=1(thr=0.5),limr_aebad_1120_aux0,limr_aebad_1120_aux2,44,1254400,0.0035,1.000000,1.000000,0.000000,1,1,1
+1120,mask_mode=1(thr=0.5),limr_aebad_1120_aux0,limr_aebad_1120_aux3,228,1254400,0.0182,1.000000,1.000000,0.000000,1,1,1

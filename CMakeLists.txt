@@ -36,3 +36,30 @@ target_link_libraries(test_limr_dll lmr_infer)
 add_custom_command(TARGET test_limr_dll POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "$<TARGET_FILE:lmr_infer>" "$<TARGET_FILE_DIR:test_limr_dll>")
+
+# ---------------------------------------------------------------------------
+# 20261014 Aux Streams 对照实验的两个辅助工具。
+#
+# 它们都不是发布物：lmr_infer 目标（DLL）的源码、导出符号与对外 ABI 完全没变，
+# 下面只是多编译出两个实验用 EXE。
+#
+#   limr_aux_builder  离线建 A0–A3 引擎。直接编译 src/engine/trt_engine.cpp，
+#                     因此与 DLL 运行时构建共用同一份构建代码（含 setMaxAuxStreams）。
+#   limr_aux_bench    测量与数值比对。链 lmr_infer 的导入库，走真实 DLL 导出接口；
+#                     纯引擎计时/原始张量比对则直连 TensorRT。
+# ---------------------------------------------------------------------------
+
+add_executable(limr_aux_builder
+    tools/limr_aux_builder.cpp
+    src/engine/trt_engine.cpp
+)
+target_link_libraries(limr_aux_builder nvinfer_11 nvonnxparser_11 cudart)
+if(WIN32)
+    target_link_libraries(limr_aux_builder bcrypt)
+endif()
+
+add_executable(limr_aux_bench tools/limr_aux_bench.cpp)
+target_link_libraries(limr_aux_bench lmr_infer nvinfer_11 cudart)
+add_custom_command(TARGET limr_aux_bench POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "$<TARGET_FILE:lmr_infer>" "$<TARGET_FILE_DIR:limr_aux_bench>")

@@ -1,0 +1,7 @@
+{
+  "engine": "h:\\trans\\limr_print_672.fp16.672x672.onnx-6d2bcc2387623278.engine",
+  "iters": 100,
+  "warmup": 20,
+  "engine_forward_with_h2d_ms": 32.642,
+  "engine_forward_only_ms": 32.536
+}

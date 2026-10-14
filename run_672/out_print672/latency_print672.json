@@ -1,0 +1,55 @@
+{
+  "engine": "h:\\trans\\limr_print_672.onnx",
+  "model_input": "672x672",
+  "mask_mode": 0,
+  "iters": 100,
+  "warmup": 20,
+  "create_ms": 578.5,
+  "call_overhead_floor_ms": 0.001,
+  "cases": {
+    "虚拟图 672x672": {
+      "input_size": "672x672",
+      "input_bytes_mb": 1.29,
+      "mean_ms": 31.422,
+      "median_ms": 31.353,
+      "min_ms": 30.584,
+      "p95_ms": 32.279,
+      "max_ms": 33.972,
+      "std_ms": 0.447,
+      "note": "纯色灰度 128（虚拟图，模型原生输入尺寸，无缩放）"
+    },
+    "真实图 672x672": {
+      "input_size": "672x672",
+      "input_bytes_mb": 1.29,
+      "mean_ms": 31.417,
+      "median_ms": 31.376,
+      "min_ms": 30.681,
+      "p95_ms": 32.609,
+      "max_ms": 33.057,
+      "std_ms": 0.457,
+      "note": "breakdown_view 缩放到 672，H2D 1.29MB，无缩放"
+    },
+    "真实图 1280x720": {
+      "input_size": "1280x720",
+      "input_bytes_mb": 2.64,
+      "mean_ms": 31.657,
+      "median_ms": 31.624,
+      "min_ms": 30.974,
+      "p95_ms": 32.437,
+      "max_ms": 33.129,
+      "std_ms": 0.378,
+      "note": "blade_frame 原始尺寸，H2D 2.64MB + 缩放"
+    },
+    "真实图 3024x3024": {
+      "input_size": "3024x3024",
+      "input_bytes_mb": 26.16,
+      "mean_ms": 35.572,
+      "median_ms": 35.45,
+      "min_ms": 34.914,
+      "p95_ms": 36.508,
+      "max_ms": 37.191,
+      "std_ms": 0.475,
+      "note": "breakdown_view 原始尺寸，H2D 26.2MB + 缩放更重"
+    }
+  }
+}
