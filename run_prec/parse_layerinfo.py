@@ -141,6 +141,45 @@ def tact_kind(tactic, layer_type=""):
     return "Unknown（战术名无法判定）"
 
 
+def conv_macs(body, out_dims_first):
+    """卷积/反卷积的乘加次数 = 输出元素数 × (输入通道/组) × 核面积。
+
+    输入通道取自 Inspector 里第一个输入张量的 dims[1]；组数与核形状取自同行的
+    Groups/Kernel 字段。取不到就返回 None（**不猜**），由调用方记为空。
+    """
+    if "Convolution" not in body:
+        return None
+    km = re.search(r"Kernel: \[([^\]]*)\]", body)
+    gm = re.search(r"Groups: (\d+)", body)
+    if not km:
+        return None
+    try:
+        kernel = [int(x) for x in km.group(1).split(",")]
+        groups = int(gm.group(1)) if gm else 1
+        o = [int(x) for x in out_dims_first.split(",")]
+    except (ValueError, AttributeError):
+        return None
+    if len(o) != 4:
+        return None
+    in_block = extract_block(body, "Inputs")
+    first_in = re.search(r"Dimensions: \[([^\]]*)\]", in_block)
+    if not first_in:
+        return None
+    try:
+        ic = [int(x) for x in first_in.group(1).split(",")][1]
+    except (ValueError, IndexError):
+        return None
+    per_out = (ic // max(groups, 1)) * int(np_prod(kernel))
+    return int(o[0] * o[1] * o[2] * o[3]) * per_out
+
+
+def np_prod(xs):
+    p = 1
+    for x in xs:
+        p *= x
+    return p
+
+
 def module_of(onnx_layers, layer_name):
     """按 ONNX 源节点判模块；融合块用自己的名字兜底。"""
     refs = [x for x in onnx_layers if x]
@@ -220,6 +259,8 @@ def main():
                     "output_dims": " ; ".join(dims_in(out_block)[:2]),
                     "input_bytes": tensor_bytes(in_block),
                     "output_bytes": tensor_bytes(out_block),
+                    "conv_macs": conv_macs(body, dims_in(out_block)[0]
+                                           if dims_in(out_block) else ""),
                     "tactic_name": tactic,
                     "compute_precision": kind,
                     "evidence": ("IEngineInspector kDETAILED（TacticName + Datatype）"

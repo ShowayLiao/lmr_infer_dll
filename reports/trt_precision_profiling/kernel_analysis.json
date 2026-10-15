@@ -1,0 +1,92 @@
+{
+  "672": {
+    "resolution": "672",
+    "layer": "/model/Conv",
+    "shape": [
+      1,
+      1,
+      33,
+      33
+    ],
+    "kernel_shape": [
+      33,
+      33
+    ],
+    "groups": 1,
+    "pads": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "strides": [
+      1,
+      1
+    ],
+    "weight_count": 1089,
+    "weight_min": 1.1194872806541412e-09,
+    "weight_max": 0.009947887621819973,
+    "weight_sum": 0.9999999331419684,
+    "singular_values_top5": [
+      0.070528684266169,
+      2.3560421767686783e-09,
+      1.0347484675938786e-09,
+      8.99443409885794e-10,
+      4.273012439889482e-10
+    ],
+    "rank": 1,
+    "symmetric_max_abs_diff": 0.0,
+    "separable_recon_error": 6.006221926063704e-10,
+    "one_d_kernel_sigma": 3.999999802887999,
+    "one_d_kernel_gaussian_fit_spread": 2.6991005384025735e-08,
+    "macs_dense": 1089,
+    "macs_separable": 66,
+    "max_nonzero_per_row": 33,
+    "arithmetic_reduction": 16.5
+  },
+  "1120": {
+    "resolution": "1120",
+    "layer": "/model/Conv",
+    "shape": [
+      1,
+      1,
+      33,
+      33
+    ],
+    "kernel_shape": [
+      33,
+      33
+    ],
+    "groups": 1,
+    "pads": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "strides": [
+      1,
+      1
+    ],
+    "weight_count": 1089,
+    "weight_min": 1.1194872806541412e-09,
+    "weight_max": 0.009947887621819973,
+    "weight_sum": 0.9999999331419684,
+    "singular_values_top5": [
+      0.070528684266169,
+      2.3560421767686783e-09,
+      1.0347484675938786e-09,
+      8.99443409885794e-10,
+      4.273012439889482e-10
+    ],
+    "rank": 1,
+    "symmetric_max_abs_diff": 0.0,
+    "separable_recon_error": 6.006221926063704e-10,
+    "one_d_kernel_sigma": 3.999999802887999,
+    "one_d_kernel_gaussian_fit_spread": 2.6991005384025735e-08,
+    "macs_dense": 1089,
+    "macs_separable": 66,
+    "max_nonzero_per_row": 33,
+    "arithmetic_reduction": 16.5
+  }
+}
