@@ -874,6 +874,72 @@ int runDllCompareMode(const std::vector<std::string>& enginePaths, const std::st
     return violations ? 1 : 0;
 }
 
+// ---------------------------------------------------------------------------
+// 模式 5：把各引擎的原始输出张量导出成裸文件
+//
+// 精度审计需要的东西（Mask IoU、阈值附近翻转、分数排序变化）都不是单值统计量，
+// 必须在 Python 里对完整张量做运算。这里只负责如实导出，不做任何加工。
+
+// Windows 路径里的反斜杠必须转义，否则生成的 manifest 不是合法 JSON
+// （实测会让 json.loads 报 Invalid \escape）。
+std::string jsonEscape(const std::string& s) {
+    std::string out;
+    out.reserve(s.size() + 8);
+    for (char c : s) {
+        if (c == '\\' || c == '"') out += '\\';
+        out += c;
+    }
+    return out;
+}
+
+int runDumpTensorsMode(const std::vector<std::string>& enginePaths,
+                       const std::vector<std::string>& ids,
+                       const std::vector<uint8_t>& inputBytes,
+                       int resolution, const std::string& outDir) {
+    BenchLogger logger;
+    std::filesystem::create_directories(outDir);
+    std::ofstream manifest(std::filesystem::path(outDir) / "manifest.jsonl");
+    if (!manifest) fail("无法写入 manifest: " + outDir);
+
+    for (size_t ei = 0; ei < enginePaths.size(); ++ei) {
+        const std::string& path = enginePaths[ei];
+        // 用调用方给的可读 id（如 fp32_prod / fp16_full），而不是引擎文件名——
+        // 文件名带缓存哈希，分析脚本没法稳定识别。
+        const std::string id = ei < ids.size() ? ids[ei]
+                                               : std::filesystem::path(path).stem().string();
+        RawEngine e = loadRawEngine(id, path, -1, logger);
+        primeInput(e, inputBytes);
+        if (!e.context->enqueueV3(e.stream)) fail("enqueueV3 失败: " + path);
+        checkCuda(cudaStreamSynchronize(e.stream), "同步");
+
+        for (auto& t : e.tensors) {
+            if (t.isInput) continue;
+            checkCuda(cudaMemcpy(t.host.data(), t.device, t.bytes, cudaMemcpyDeviceToHost),
+                      "输出 D2H: " + t.name);
+            std::ostringstream fn;
+            fn << id << "__" << t.name << ".bin";
+            std::ofstream out(std::filesystem::path(outDir) / fn.str(), std::ios::binary);
+            if (!out) fail("无法写入张量文件: " + fn.str());
+            out.write(reinterpret_cast<const char*>(t.host.data()),
+                      static_cast<std::streamsize>(t.bytes));
+            manifest << "{\"id\":\"" << jsonEscape(id) << "\",\"engine\":\""
+                     << jsonEscape(path)
+                     << "\",\"tensor\":\"" << jsonEscape(t.name) << "\",\"file\":\""
+                     << jsonEscape(fn.str())
+                     << "\",\"bytes\":" << t.bytes << ",\"shape\":\""
+                     << jsonEscape(dimsToString(t.dims)) << "\",\"dtype\":\""
+                     << (t.type == nvinfer1::DataType::kFLOAT ? "float32"
+                         : t.type == nvinfer1::DataType::kBOOL ? "bool8" : "other")
+                     << "\",\"resolution\":" << resolution
+                     << ",\"actual_aux\":" << e.actual_aux << "}\n";
+        }
+        std::cout << "  已导出 " << id << " 的输出张量" << std::endl;
+        destroyRawEngine(e);
+    }
+    std::cout << "导出完成 -> " << outDir << std::endl;
+    return 0;
+}
+
 void printUsage() {
     std::cout <<
         "limr_aux_bench - Aux Streams 对照测量工具\n"
@@ -896,7 +962,7 @@ void printUsage() {
 
 int main(int argc, char** argv) {
     std::string mode, enginePath, enginesCsv, refPath, inputPath, imagePath, csvPath, id = "A?",
-                imageSize;
+                imageSize, outDir, idsCsv;
     int size = 0, maxAux = -1, iters = 300, warmup = 100, rounds = 3, repeats = 5;
 
     for (int i = 1; i < argc; ++i) {
@@ -923,12 +989,14 @@ int main(int argc, char** argv) {
         else if (arg == "--rounds")     rounds = std::atoi(next("--rounds").c_str());
         else if (arg == "--repeats")    repeats = std::atoi(next("--repeats").c_str());
         else if (arg == "--csv")        csvPath = next("--csv");
+        else if (arg == "--out-dir")    outDir = next("--out-dir");
+        else if (arg == "--ids")        idsCsv = next("--ids");
         else if (arg == "-h" || arg == "--help") { printUsage(); return 0; }
         else { std::cerr << "未知参数: " << arg << std::endl; printUsage(); return 2; }
     }
 
-    if (mode == "compare") {
-        if (enginesCsv.empty() || refPath.empty() || inputPath.empty()) {
+    if (mode == "compare" || mode == "dump-tensors") {
+        if (enginesCsv.empty() || inputPath.empty()) {
             printUsage();
             return 2;
         }
@@ -946,6 +1014,15 @@ int main(int argc, char** argv) {
         in.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
         if (!in) fail("读取输入失败: " + inputPath);
         std::cout << "输入 " << inputPath << " = " << bytes.size() << " 字节" << std::endl;
+        if (mode == "dump-tensors") {
+            if (outDir.empty()) { printUsage(); return 2; }
+            std::vector<std::string> ids;
+            std::stringstream ist(idsCsv);
+            std::string one_id;
+            while (std::getline(ist, one_id, ',')) { if (!one_id.empty()) ids.push_back(one_id); }
+            return runDumpTensorsMode(paths, ids, bytes, size, outDir);
+        }
+        if (refPath.empty()) { printUsage(); return 2; }
         return runCompareMode(paths, refPath, bytes, repeats, size,
                               csvPath.empty() ? "correctness.csv" : csvPath);
     }

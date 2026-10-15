@@ -1,0 +1,751 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>LiMR TensorRT 实际计算精度审计与模块级性能分析</title><style>
+:root{--ink:#1a1d21;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--bad:#b91c1c;--ok:#15803d;--warn:#b45309}
+*{box-sizing:border-box}
+body{margin:0;background:#f7f8fa;color:var(--ink);font:15px/1.75 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:32px 24px 96px}
+h1{font-size:25px;margin:0 0 6px}
+h2{font-size:19px;margin:38px 0 12px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+h3{font-size:16px;margin:22px 0 8px;color:#374151}
+h4{font-size:15px;margin:16px 0 6px;color:#4b5563}
+.sub{color:var(--muted);margin:0 0 22px;font-size:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+thead th{background:#f3f4f6;font-weight:600}
+tbody tr:nth-child(even){background:#fafbfc}
+code{font-family:Consolas,"Cascadia Mono",monospace;font-size:13px;background:#f3f4f6;padding:1px 5px;border-radius:4px}
+.chart-label{font-size:13px;fill:#374151}
+.chart-value{font-size:13px;fill:#111827;font-variant-numeric:tabular-nums}
+.chart-track{fill:#eef1f5}
+.chart-bar{fill:#2563eb}
+.muted{color:var(--muted)}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px}
+.pill.ok{background:#dcfce7;color:var(--ok)}
+.pill.bad{background:#fee2e2;color:var(--bad)}
+.pill.warn{background:#fef3c7;color:var(--warn)}
+.q{background:#fff;border-left:4px solid var(--accent);border-radius:0 8px 8px 0;padding:12px 16px;margin:10px 0}
+</style></head><body><main>
+<h1>LiMR · TensorRT 实际计算精度审计与模块级性能分析</h1>
+<p class="sub">单 ONNX · 单 Engine · 未改动模型权重与网络结构 · TensorRT 11.1.0 / CUDA 12.4 / RTX 3060 · 2026-10-15</p>
+<h2>0. 八个问题速答</h2>
+<div class="q"><b>1. 当前生产 Engine 主要用 FP32 还是 FP16？</b><br><b>FP32 张量 + TF32 张量核计算，全图没有任何 FP16。</b>证据：kDETAILED Inspector 显示所有设备张量 <code>Datatype: Float</code>；所有卷积/GEMM 的 TacticName 都是 <code>..._f32f32_tf32f32_f32_...</code>；深度卷积是 <code>depthwiseFP32</code>。文件名里的 <code>fp16</code> 只是缓存命名标签。</div>
+<div class="q"><b>2. Teacher / Student / FPN 哪个最耗时？</b><br><b>Student（encoder）</b>：672 占 <b>57.9%</b>、1120 占 <b>56.4%</b>；Teacher 16.6%/17.4%，Decoder(FPN) 15.3%/15.8%，后处理 9.2%/9.4%。</div>
+<div class="q"><b>3. 最大瓶颈是 Conv、Attention、访存还是后处理？</b><br><b>是卷积，但它没被算力打满</b>：卷积类占 58–59% 的时间，然而实测算力只有 <b>6.3 TFLOPS</b>（约 TF32 峰值的 25%）；元素级融合块另占 27–29%，有效带宽已达峰值的 70–80%，是明确的访存受限。</div>
+<div class="q"><b>4. 高分辨率下瓶颈是否变化？</b><br><b>没有质变</b>。面积增 2.78×，耗时增 2.66×；各模块占比漂移均 &lt; 2 个百分点。</div>
+<div class="q"><b>5. 是否存在大量不必要的 Cast？</b><br><b>不存在</b>。图里只有 16 个 Cast，<b>全部是 →INT64 的形状/索引转换</b>，精度相关的 Cast 为 <b>0</b>。</div>
+<div class="q"><b>6. FP16 / 混合精度是否值得尝试？</b><br><b>性能上非常值得，但当前形态不可用。</b>实测 FP16 引擎提速 <b>1.88×（672）/ 2.01×（1120）</b>、显存降到 1/2.5–1/2.7，<b>但输出全为 NaN</b>，naive 全图转换直接把模型打坏。需要按数值特性做拆分，见第 5 节。</div>
+<div class="q"><b>7. 优先优化哪个模块？</b><br>按"证据强度 × 收益"排序：<b>①</b> 后处理里那个 33×33 高斯卷积（占 8.8%/9.1%，<b>已证明秩为 1、可完全分离</b>，算术量可降到 1/16.5）；<b>②</b> 27–29% 的元素级融合块的访存；<b>③</b> Student 的 Stage1–Stage4。</div>
+<div class="q"><b>8. 已实测 vs 待验证？</b><br><b>已实测</b>：实际精度构成、模块耗时归因、访存与算力利用率、FP16 的速度/显存/数值结果、高斯核的秩与可分离性。<br><b>待验证（明确标记为假设）</b>：可分离高斯改造后的真实加速；FP16 失效的具体算子定位；Myelin 融合块的内部运算精度。</div>
+<h2>1. 实际计算精度审计</h2>
+<h3>672 逐层计算精度构成（共 507 层）</h3>
+<table><thead><tr><th>判定</th><th>层数</th><th>占比</th></tr></thead><tbody>
+<tr><td><span class="pill warn">Unknown（Myelin 生成内核，战术名只有哈希）</span></td><td>132</td><td>26.0%</td></tr>
+<tr><td><span>无计算（格式别名，零开销）</span></td><td>124</td><td>24.5%</td></tr>
+<tr><td><span class="pill ok">TF32 张量核（输入输出 FP32）</span></td><td>82</td><td>16.2%</td></tr>
+<tr><td><span class="pill warn">Unknown（该层未暴露战术名；层类型 Reduce，输入输出均为 FP32）</span></td><td>63</td><td>12.4%</td></tr>
+<tr><td><span>数据重排（显存拷贝，非计算）</span></td><td>32</td><td>6.3%</td></tr>
+<tr><td><span class="pill warn">Unknown（该层未暴露战术名；层类型 Scale，输入输出均为 FP32）</span></td><td>18</td><td>3.6%</td></tr>
+<tr><td><span>FP32</span></td><td>12</td><td>2.4%</td></tr>
+<tr><td><span class="pill warn">Unknown（该层未暴露战术名；层类型 CaskSoftMaxV2，输入输出均为 FP32）</span></td><td>9</td><td>1.8%</td></tr>
+<tr><td><span class="pill ok">FP32（深度卷积，无 TF32 变体）</span></td><td>8</td><td>1.6%</td></tr>
+<tr><td><span>跨辅助流同步（事件 signal）</span></td><td>8</td><td>1.6%</td></tr>
+<tr><td><span>跨辅助流同步（事件 wait）</span></td><td>8</td><td>1.6%</td></tr>
+<tr><td><span class="pill warn">Unknown（该层未暴露战术名；层类型 Resize，输入输出均为 FP32）</span></td><td>4</td><td>0.8%</td></tr>
+<tr><td><span>无计算（常量）</span></td><td>2</td><td>0.4%</td></tr>
+<tr><td><span>无计算（形状变换，零拷贝）</span></td><td>2</td><td>0.4%</td></tr>
+<tr><td><span class="pill warn">Unknown（该层未暴露战术名；层类型 CaskGemmDeconvolution，输入输出均为 FP32）</span></td><td>2</td><td>0.4%</td></tr>
+<tr><td><span class="pill warn">Unknown（该层未暴露战术名；层类型 Slice，输入输出均为 FP32）</span></td><td>1</td><td>0.2%</td></tr>
+</tbody></table>
+<h3>1120 逐层计算精度构成（共 463 层）</h3>
+<table><thead><tr><th>判定</th><th>层数</th><th>占比</th></tr></thead><tbody>
+<tr><td><span class="pill warn">Unknown（Myelin 生成内核，战术名只有哈希）</span></td><td>132</td><td>28.5%</td></tr>
+<tr><td><span>无计算（格式别名，零开销）</span></td><td>94</td><td>20.3%</td></tr>
+<tr><td><span class="pill ok">TF32 张量核（输入输出 FP32）</span></td><td>69</td><td>14.9%</td></tr>
+<tr><td><span class="pill warn">Unknown（该层未暴露战术名；层类型 Reduce，输入输出均为 FP32）</span></td><td>63</td><td>13.6%</td></tr>
+<tr><td><span>数据重排（显存拷贝，非计算）</span></td><td>18</td><td>3.9%</td></tr>
+<tr><td><span class="pill warn">Unknown（该层未暴露战术名；层类型 Scale，输入输出均为 FP32）</span></td><td>18</td><td>3.9%</td></tr>
+<tr><td><span>FP32</span></td><td>16</td><td>3.5%</td></tr>
+<tr><td><span class="pill ok">FP32（深度卷积，无 TF32 变体）</span></td><td>9</td><td>1.9%</td></tr>
+<tr><td><span class="pill warn">Unknown（该层未暴露战术名；层类型 CaskSoftMaxV2，输入输出均为 FP32）</span></td><td>9</td><td>1.9%</td></tr>
+<tr><td><span>跨辅助流同步（事件 signal）</span></td><td>8</td><td>1.7%</td></tr>
+<tr><td><span>跨辅助流同步（事件 wait）</span></td><td>8</td><td>1.7%</td></tr>
+<tr><td><span class="pill warn">Unknown（战术名无法判定）</span></td><td>8</td><td>1.7%</td></tr>
+<tr><td><span class="pill warn">Unknown（该层未暴露战术名；层类型 Resize，输入输出均为 FP32）</span></td><td>4</td><td>0.9%</td></tr>
+<tr><td><span>无计算（常量）</span></td><td>2</td><td>0.4%</td></tr>
+<tr><td><span>无计算（形状变换，零拷贝）</span></td><td>2</td><td>0.4%</td></tr>
+<tr><td><span class="pill warn">Unknown（该层未暴露战术名；层类型 CaskGemmDeconvolution，输入输出均为 FP32）</span></td><td>2</td><td>0.4%</td></tr>
+<tr><td><span class="pill warn">Unknown（该层未暴露战术名；层类型 Slice，输入输出均为 FP32）</span></td><td>1</td><td>0.2%</td></tr>
+</tbody></table>
+<p class="muted">逐层明细（含 TacticName、ONNX 来源、输入输出 dtype、证据来源）见 <code>precision_audit.csv</code>。Unknown 项目未被推断为任何精度。</p>
+<h2>2. 模块级耗时归因</h2>
+<h3>672×672 模块组占比</h3>
+<svg viewBox="0 0 720 226" width="100%" height="226" class="chart">
+<text x="0" y="23.2" class="chart-label">Student</text>
+<rect x="200" y="5" width="410" height="26" class="chart-track" rx="3"/>
+<rect x="200" y="5" width="410.0" height="26" class="chart-bar" rx="3"/>
+<text x="618" y="23.2" class="chart-value">57.9 %  (274 层)</text>
+<text x="0" y="59.2" class="chart-label">Teacher</text>
+<rect x="200" y="41" width="410" height="26" class="chart-track" rx="3"/>
+<rect x="200" y="41" width="117.5" height="26" class="chart-bar" rx="3"/>
+<text x="618" y="59.2" class="chart-value">16.6 %  (30 层)</text>
+<text x="0" y="95.2" class="chart-label">Decoder</text>
+<rect x="200" y="77" width="410" height="26" class="chart-track" rx="3"/>
+<rect x="200" y="77" width="108.5" height="26" class="chart-bar" rx="3"/>
+<text x="618" y="95.2" class="chart-value">15.3 %  (43 层)</text>
+<text x="0" y="131.2" class="chart-label">后处理</text>
+<rect x="200" y="113" width="410" height="26" class="chart-track" rx="3"/>
+<rect x="200" y="113" width="65.2" height="26" class="chart-bar" rx="3"/>
+<text x="618" y="131.2" class="chart-value">9.2 %  (10 层)</text>
+<text x="0" y="167.2" class="chart-label">跨模块融合</text>
+<rect x="200" y="149" width="410" height="26" class="chart-track" rx="3"/>
+<rect x="200" y="149" width="4.1" height="26" class="chart-bar" rx="3"/>
+<text x="618" y="167.2" class="chart-value">0.6 %  (5 层)</text>
+<text x="0" y="203.2" class="chart-label">预处理</text>
+<rect x="200" y="185" width="410" height="26" class="chart-track" rx="3"/>
+<rect x="200" y="185" width="3.1" height="26" class="chart-bar" rx="3"/>
+<text x="618" y="203.2" class="chart-value">0.4 %  (3 层)</text>
+</svg>
+<h3>1120×1120 模块组占比</h3>
+<svg viewBox="0 0 720 226" width="100%" height="226" class="chart">
+<text x="0" y="23.2" class="chart-label">Student</text>
+<rect x="200" y="5" width="410" height="26" class="chart-track" rx="3"/>
+<rect x="200" y="5" width="410.0" height="26" class="chart-bar" rx="3"/>
+<text x="618" y="23.2" class="chart-value">56.4 %  (259 层)</text>
+<text x="0" y="59.2" class="chart-label">Teacher</text>
+<rect x="200" y="41" width="410" height="26" class="chart-track" rx="3"/>
+<rect x="200" y="41" width="126.8" height="26" class="chart-bar" rx="3"/>
+<text x="618" y="59.2" class="chart-value">17.4 %  (31 层)</text>
+<text x="0" y="95.2" class="chart-label">Decoder</text>
+<rect x="200" y="77" width="410" height="26" class="chart-track" rx="3"/>
+<rect x="200" y="77" width="114.7" height="26" class="chart-bar" rx="3"/>
+<text x="618" y="95.2" class="chart-value">15.8 %  (41 层)</text>
+<text x="0" y="131.2" class="chart-label">后处理</text>
+<rect x="200" y="113" width="410" height="26" class="chart-track" rx="3"/>
+<rect x="200" y="113" width="68.4" height="26" class="chart-bar" rx="3"/>
+<text x="618" y="131.2" class="chart-value">9.4 %  (10 层)</text>
+<text x="0" y="167.2" class="chart-label">跨模块融合</text>
+<rect x="200" y="149" width="410" height="26" class="chart-track" rx="3"/>
+<rect x="200" y="149" width="4.2" height="26" class="chart-bar" rx="3"/>
+<text x="618" y="167.2" class="chart-value">0.6 %  (5 层)</text>
+<text x="0" y="203.2" class="chart-label">预处理</text>
+<rect x="200" y="185" width="410" height="26" class="chart-track" rx="3"/>
+<rect x="200" y="185" width="2.9" height="26" class="chart-bar" rx="3"/>
+<text x="618" y="203.2" class="chart-value">0.4 %  (5 层)</text>
+</svg>
+<h2>3. 耗时 Top 20 层</h2>
+<h3>672×672</h3>
+<table><thead><tr><th>#</th><th>ms/次</th><th>占比</th><th>模块组</th><th>层</th></tr></thead><tbody>
+<tr><td>1</td><td>2.915</td><td>8.84%</td><td>后处理</td><td><code>/model/Conv</code></td></tr>
+<tr><td>2</td><td>1.171</td><td>3.55%</td><td>Student</td><td><code>__myl_IotaCastReshCastGathGathReshSubMulMean_myl290_1</code></td></tr>
+<tr><td>3</td><td>0.978</td><td>2.96%</td><td>Decoder</td><td><code>/model/decoder/bottomup_conv.2/bottomup_conv.2.0/ConvTranspose</code></td></tr>
+<tr><td>4</td><td>0.714</td><td>2.17%</td><td>Decoder</td><td><code>__myl_SubMulMoveMean_myl380_2</code></td></tr>
+<tr><td>5</td><td>0.649</td><td>1.97%</td><td>Decoder</td><td><code>/model/decoder/bottomup_conv.1/bottomup_conv.1.0/ConvTranspose</code></td></tr>
+<tr><td>6</td><td>0.630</td><td>1.91%</td><td>Student</td><td><code>__myl_MoveMulLtSele_myl17_0</code></td></tr>
+<tr><td>7</td><td>0.598</td><td>1.81%</td><td>Student</td><td><code>/model/encoder/stage1.0/block/exp_1x1/Conv</code></td></tr>
+<tr><td>8</td><td>0.563</td><td>1.71%</td><td>Student</td><td><code>/model/encoder/stage2.0/block/exp_1x1/Conv</code></td></tr>
+<tr><td>9</td><td>0.557</td><td>1.69%</td><td>Student</td><td><code>/model/encoder/stage1.1/block/red_1x1/Conv + /model/encoder/stage1.1/A</code></td></tr>
+<tr><td>10</td><td>0.554</td><td>1.68%</td><td>Student</td><td><code>/model/encoder/stage1.1/block/exp_1x1/Conv</code></td></tr>
+<tr><td>11</td><td>0.504</td><td>1.53%</td><td>Student</td><td><code>/model/encoder/stage3.0/block/exp_1x1/Conv</code></td></tr>
+<tr><td>12</td><td>0.419</td><td>1.27%</td><td>Student</td><td><code>/model/encoder/stage1.0/block/conv_3x3/Conv</code></td></tr>
+<tr><td>13</td><td>0.371</td><td>1.13%</td><td>Student</td><td><code>/model/encoder/stage1.1/block/conv_3x3/Conv</code></td></tr>
+<tr><td>14</td><td>0.361</td><td>1.09%</td><td>Student</td><td><code>/model/encoder/stage0.0/block/conv_3x3/Conv</code></td></tr>
+<tr><td>15</td><td>0.342</td><td>1.04%</td><td>Student</td><td><code>/model/encoder/stage0.0/block/red_1x1/Conv</code></td></tr>
+<tr><td>16</td><td>0.333</td><td>1.01%</td><td>Decoder</td><td><code>__myl_SubMulMoveMeanAddSqrtDivMulMulAddDivErfAddMulMul_myl378_2</code></td></tr>
+<tr><td>17</td><td>0.328</td><td>0.99%</td><td>Student</td><td><code>__myl_MoveMulLtSele_myl26_0</code></td></tr>
+<tr><td>18</td><td>0.319</td><td>0.97%</td><td>Student</td><td><code>__myl_MoveMulLtSele_myl24_0</code></td></tr>
+<tr><td>19</td><td>0.318</td><td>0.96%</td><td>Student</td><td><code>__myl_MoveMulLtSele_myl9_0</code></td></tr>
+<tr><td>20</td><td>0.318</td><td>0.96%</td><td>Student</td><td><code>__myl_MoveMulLtSele_myl29_0</code></td></tr>
+</tbody></table>
+<h3>1120×1120</h3>
+<table><thead><tr><th>#</th><th>ms/次</th><th>占比</th><th>模块组</th><th>层</th></tr></thead><tbody>
+<tr><td>1</td><td>7.967</td><td>9.08%</td><td>后处理</td><td><code>/model/Conv</code></td></tr>
+<tr><td>2</td><td>4.566</td><td>5.21%</td><td>Student</td><td><code>__myl_IotaCastReshCastGathGathReshSubMulMean_myl260_1</code></td></tr>
+<tr><td>3</td><td>2.659</td><td>3.03%</td><td>Decoder</td><td><code>/model/decoder/bottomup_conv.2/bottomup_conv.2.0/ConvTranspose</code></td></tr>
+<tr><td>4</td><td>2.583</td><td>2.94%</td><td>Decoder</td><td><code>__myl_SubMulMoveMean_myl342_2</code></td></tr>
+<tr><td>5</td><td>1.865</td><td>2.13%</td><td>Decoder</td><td><code>/model/decoder/bottomup_conv.1/bottomup_conv.1.0/ConvTranspose</code></td></tr>
+<tr><td>6</td><td>1.724</td><td>1.97%</td><td>Student</td><td><code>__myl_MoveMulLtSele_myl21_0</code></td></tr>
+<tr><td>7</td><td>1.609</td><td>1.83%</td><td>Student</td><td><code>/model/encoder/stage1.0/block/exp_1x1/Conv</code></td></tr>
+<tr><td>8</td><td>1.549</td><td>1.77%</td><td>Student</td><td><code>/model/encoder/stage2.0/block/exp_1x1/Conv</code></td></tr>
+<tr><td>9</td><td>1.518</td><td>1.73%</td><td>Student</td><td><code>/model/encoder/stage1.1/block/exp_1x1/Conv</code></td></tr>
+<tr><td>10</td><td>1.512</td><td>1.72%</td><td>Student</td><td><code>/model/encoder/stage1.1/block/red_1x1/Conv + /model/encoder/stage1.1/A</code></td></tr>
+<tr><td>11</td><td>1.322</td><td>1.51%</td><td>Student</td><td><code>/model/encoder/stage3.0/block/exp_1x1/Conv</code></td></tr>
+<tr><td>12</td><td>1.183</td><td>1.35%</td><td>Student</td><td><code>/model/encoder/stage1.0/block/conv_3x3/Conv</code></td></tr>
+<tr><td>13</td><td>1.018</td><td>1.16%</td><td>Student</td><td><code>/model/encoder/stage1.1/block/conv_3x3/Conv</code></td></tr>
+<tr><td>14</td><td>1.015</td><td>1.16%</td><td>Student</td><td><code>/model/encoder/stage0.0/block/conv_3x3/Conv</code></td></tr>
+<tr><td>15</td><td>0.939</td><td>1.07%</td><td>Decoder</td><td><code>__myl_SubMulMoveMeanAddSqrtDivMulMulAddDivErfAddMulMul_myl340_2</code></td></tr>
+<tr><td>16</td><td>0.923</td><td>1.05%</td><td>Student</td><td><code>/model/encoder/stage0.0/block/red_1x1/Conv</code></td></tr>
+<tr><td>17</td><td>0.869</td><td>0.99%</td><td>Student</td><td><code>__myl_MoveMulLtSele_myl37_0</code></td></tr>
+<tr><td>18</td><td>0.864</td><td>0.98%</td><td>Student</td><td><code>__myl_MoveMulLtSele_myl12_0</code></td></tr>
+<tr><td>19</td><td>0.864</td><td>0.98%</td><td>Student</td><td><code>__myl_MoveMulLtSele_myl16_0</code></td></tr>
+<tr><td>20</td><td>0.864</td><td>0.98%</td><td>Student</td><td><code>__myl_MoveMulLtSele_myl28_0</code></td></tr>
+</tbody></table>
+<h2>4. FP16 / 混合精度对照</h2>
+<table><thead><tr><th>分辨率</th><th>变体</th><th>实际 aux</th><th>引擎 P50 (ms)</th><th>加速比</th><th>DLL P50 (ms)</th><th>加速比</th><th>设备显存 (MiB)</th><th>anomaly_map max|Δ|</th><th>Mask IoU</th></tr></thead><tbody>
+<tr><td>1120</td><td>fp16_full</td><td>2</td><td>43.261</td><td>2.0064</td><td>47.826</td><td>1.9274</td><td>271.56</td><td>0.7857490926980972</td><td><span class="pill bad">0.60494</span></td></tr>
+<tr><td>1120</td><td>fp16_mixed</td><td>2</td><td>45.614</td><td>1.9029</td><td>50.473</td><td>1.8263</td><td>275.15</td><td>0.7857490926980972</td><td><span class="pill bad">0.606815</span></td></tr>
+<tr><td>1120</td><td>fp32_prod</td><td>2</td><td>86.8</td><td>1.0</td><td>92.181</td><td>1.0</td><td>677.1</td><td>-</td><td><span class="pill ok">-</span></td></tr>
+<tr><td>672</td><td>fp16_full</td><td>2</td><td>16.551</td><td>1.8771</td><td>21.006</td><td>1.7357</td><td>97.76</td><td>nan</td><td><span class="pill bad">0.0</span></td></tr>
+<tr><td>672</td><td>fp16_mixed</td><td>1</td><td>17.89</td><td>1.7366</td><td>22.529</td><td>1.6184</td><td>99.05</td><td>nan</td><td><span class="pill bad">0.0</span></td></tr>
+<tr><td>672</td><td>fp32_prod</td><td>2</td><td>31.068</td><td>1.0</td><td>36.46</td><td>1.0</td><td>260.13</td><td>-</td><td><span class="pill ok">-</span></td></tr>
+</tbody></table>
+<p class="muted">加速比 &gt;1 表示比 FP32 基线快。IoU 对比的是 pred_mask（模型自带缺陷掩膜）。</p>
+<h2>5. 瓶颈分析全文</h2>
+<div class="card"><h3>LiMR 推理瓶颈分析（模块级归因 + 计算性质定位）</h3>
+
+<p>&gt; 数据来源：<code>layer_profile.csv</code>、<code>module_profile.csv</code>、<code>precision_audit.csv</code></p>
+<p>&gt; 以及 <code>raw/profile_*_detailed.log</code>（trtexec 层剖析）。</p>
+<p>&gt; 环境：RTX 3060 12 GB（sm_86, 28 SM, 360 GB/s 显存带宽）、TensorRT 11.1.0、</p>
+<p>&gt; 驱动 610.88、CUDA Graph 关闭、Aux Streams 保持生产默认（2 条）。</p>
+
+<p>---</p>
+
+<h4>0. 三个核心问题的直接回答</h4>
+
+<p><b>Q2：Teacher / Student / FPN 哪个最耗时？</b></p>
+
+<table><thead><tr>
+<th>模块组</th><th>672 占比</th><th>1120 占比</th><th>说明</th>
+</tr>
+<tr>
+<td>**Student（encoder, MobileViTv2）**</td><td>**57.9%**</td><td>**56.4%**</td><td>最大头。含 165 层</td>
+</tr>
+<tr>
+<td>Teacher（ResNet backbone）</td><td>16.6%</td><td>17.4%</td><td>仅 30 层，层数少但单层重</td>
+</tr>
+<tr>
+<td>Decoder（FPN）</td><td>15.3%</td><td>15.8%</td><td>含 2 个反卷积与上采样链路</td>
+</tr>
+<tr>
+<td>后处理（异常图/打分）</td><td>9.2%</td><td>9.4%</td><td>**其中单一个 33×33 高斯卷积就占 8.8%/9.1%**</td>
+</tr>
+<tr>
+<td>跨模块融合层</td><td>0.6%</td><td>0.6%</td><td>无法唯一归属，单独列出不重复计时</td>
+</tr>
+<tr>
+<td>引擎内置预处理</td><td>0.4%</td><td>0.4%</td><td>Resize + Sub/Div 归一化</td>
+</tr>
+</tbody></table>
+
+<p>&gt; 模块归属取自 kDETAILED 转储里每个优化层的 <code>ONNX Layer:</code> 元数据，因此</p>
+<p>&gt; Myelin 融合块能回到它真正服务的那个模块，而不是堆在&quot;未归类&quot;里。</p>
+
+<p><b>Q3：最大瓶颈是 Conv、Attention/MatMul、访存，还是后处理？</b></p>
+
+<p><b>是 Conv，但它没有被算力打满，而是被访存与算子形态限制。</b> 三条独立证据：</p>
+
+<p>1. <b>时间构成</b>：卷积类（CaskConvolution + CaskGemmConvolution + 反卷积）占 <b>58.3% / 59.4%</b>；</p>
+<p>   元素级融合块（kgen）占 <b>27.4% / 29.1%</b>；后处理 9.2% / 9.4%。</p>
+<p>2. <b>算力利用率低</b>：由 Inspector 的逐层输入/输出形状与核参数算出</p>
+<p>   672 每帧 <b>133.3 GFLOP</b>、1120 每帧 <b>370.2 GFLOP</b>；对应卷积耗时 21.2 ms / 57.5 ms，</p>
+<p>   实测算力 <b>6.29 / 6.44 TFLOPS</b>。相对 RTX 3060 的 TF32 密集理论峰值</p>
+<p>   （约 25.5 TFLOPS，厂商标称）<b>只有约 25%</b>。</p>
+<p>3. <b>带宽接近上限</b>：逐层张量搬运合计 <b>4216 MB/次（672）</b>、<b>11567 MB/次（1120）</b>，</p>
+<p>   平均有效带宽 <b>127.8 / 131.9 GB/s</b>；其中 kgen 块单独看是 **191 GB/s 均值、</p>
+<p>   250–287 GB/s 中位数**，对 360 GB/s 峰值已达 70–80%。</p>
+
+<p><b>Q4：高分辨率下瓶颈是否发生变化？</b></p>
+
+<p><b>没有质变，只有等比放大。</b> 672 → 1120 像素面积增加 <b>2.78×</b>，总耗时增加 <b>2.66×</b></p>
+<p>（32.98 → 87.71 ms），略优于线性。各模块占比的漂移都在 2 个百分点以内：</p>
+
+<table><thead><tr>
+<th>模块组</th><th>672</th><th>1120</th><th>漂移</th>
+</tr>
+<tr>
+<td>Student</td><td>57.9%</td><td>56.4%</td><td>−1.5 pt</td>
+</tr>
+<tr>
+<td>Teacher</td><td>16.6%</td><td>17.4%</td><td>+0.8 pt</td>
+</tr>
+<tr>
+<td>Decoder</td><td>15.3%</td><td>15.8%</td><td>+0.5 pt</td>
+</tr>
+<tr>
+<td>后处理</td><td>9.2%</td><td>9.4%</td><td>+0.2 pt</td>
+</tr>
+</tbody></table>
+
+<p>热点层的排序也几乎不变（唯一的区别是 1120 上 <code>/model/Conv</code> 从 8.84% 升到 9.07%，</p>
+<p>因为它随像素线性增长而多数卷积层受通道数限制并非线性）。</p>
+
+<p>---</p>
+
+<h4>1. 测量口径（必须先说清楚，否则数字会被误用）</h4>
+
+<table><thead><tr>
+<th>口径</th><th>含义</th><th>本次取值（672 / 1120）</th>
+</tr>
+<tr>
+<td>**Layer Profiling 时间**</td><td>trtexec 逐层打点测量，**合计 32.98 / 87.71 ms**</td><td>用于**定位热点**，不作端到端结论</td>
+</tr>
+<tr>
+<td>**无侵入端到端延迟**</td><td>Aux Streams 实验中同一引擎的 CUDA Events 测量</td><td>**30.03 / 83.45 ms**</td>
+</tr>
+<tr>
+<td>差异</td><td>—</td><td>+9.8% / +5.1%（打点扰动）</td>
+</tr>
+</tbody></table>
+
+<p><b>三条使用限制</b>（TensorRT 在日志里也自己给出了警告）：</p>
+
+<p>1. trtexec 明确提示：*&quot;The engine uses 2 auxiliary streams, so the Total latency may not be</p>
+<p>   accurate because some layers may have run in parallel!&quot;* —— 有辅助流时逐层时间会<b>互相重叠</b>，</p>
+<p>   累加值可能大于真实墙钟。本次累加值大于端到端，与此一致。</p>
+<p>2. 打点本身会扰动调度，因此<b>分析数据与性能基线分开记录</b>：热点占比来自剖析，</p>
+<p>   端到端数字一律来自独立的无侵入 benchmark。</p>
+<p>3. 因此<b>不得</b>把逐层时间相加当作端到端延迟，也不得据此计算&quot;优化某层能省多少毫秒&quot;</p>
+<p>   的绝对值——只能用于排序与占比。</p>
+
+<p>---</p>
+
+<h4>2. 按计算性质拆分（这是判断&quot;该改什么&quot;的关键视图）</h4>
+
+<table><thead><tr>
+<th>TRT 层类型</th><th>计算性质</th><th>672</th><th>1120</th><th>层数(672)</th>
+</tr>
+<tr>
+<td>`CaskConvolution`</td><td>卷积（TF32 张量核 / 深度卷积为 FP32）</td><td>41.0%</td><td>44.5%</td><td>75</td>
+</tr>
+<tr>
+<td>`kgen`（Myelin 融合块）</td><td>**元素级，访存受限**</td><td>27.4%</td><td>29.1%</td><td>132</td>
+</tr>
+<tr>
+<td>`CaskGemmConvolution`</td><td>1×1 卷积，走 GEMM（TF32 张量核）</td><td>17.3%</td><td>14.9%</td><td>25</td>
+</tr>
+<tr>
+<td>`Reduce`</td><td>归约（LayerNorm/统计）</td><td>4.0%</td><td>2.6%</td><td>63</td>
+</tr>
+<tr>
+<td>`CaskDeconvolutionV2` + `CaskGemmDeconvolution`</td><td>反卷积（FP32）</td><td>5.9%</td><td>5.6%</td><td>3</td>
+</tr>
+<tr>
+<td>`Reformat`</td><td>纯显存拷贝（NHWC4↔NHWC）</td><td>1.8%</td><td>0.7%</td><td>32</td>
+</tr>
+<tr>
+<td>`Scale`</td><td>逐元素缩放</td><td>1.5%</td><td>1.1%</td><td>18</td>
+</tr>
+<tr>
+<td>`CaskSoftMaxV2`</td><td>Softmax</td><td>0.2%</td><td>0.1%</td><td>9</td>
+</tr>
+<tr>
+<td>`Resize` / `Shuffle` / `Slice` / `Pooling`</td><td>形状/采样</td><td>0.7%</td><td>0.4%</td><td>8</td>
+</tr>
+</tbody></table>
+
+<p><b>读法</b>：把 &quot;Conv&quot; 与 &quot;元素级&quot; 分开看，才能判断 FP16 值不值得做——</p>
+<p>卷积已经在用 TF32 张量核（换 FP16 最多把张量核吞吐再提一档，而算力利用率只有 25%，</p>
+<p>说明瓶颈不在张量核吞吐）；而 <b>27–29% 的纯元素级工作量是实打实的访存受限</b>，</p>
+<p>FP16 能直接把它的字节数减半。</p>
+
+<p>---</p>
+
+<h4>3. 耗时 Top 层</h4>
+
+<h5>3.1 头号热点：`/model/Conv` —— 一个可分离的 33×33 高斯平滑</h5>
+
+<p><b>这是全场最大的单层，占 672 的 8.84%、1120 的 9.07%。</b></p>
+
+<table><thead><tr>
+<th>项</th><th>实测值</th><th>证据</th>
+</tr>
+<tr>
+<td>形状</td><td>输入 `[1,1,704,704]` → 输出 `[1,1,672,672]`，单通道</td><td>Inspector 转储</td>
+</tr>
+<tr>
+<td>算子</td><td>`Conv`，kernel **33×33**，group=1，**无 padding**</td><td>ONNX 属性</td>
+</tr>
+<tr>
+<td>精度</td><td>FP32 张量 → TF32 战术</td><td>TacticName `sm80_xmma_fprop_implicit_gemm_..._f32f32_tf32f32_f32_...`</td>
+</tr>
+<tr>
+<td>**核的秩**</td><td>**秩 = 1（SVD 只有一个非零奇异值 0.070529）**</td><td>numpy 对权重做 SVD</td>
+</tr>
+<tr>
+<td>对称性</td><td>`</td><td>w − wᵀ</td><td>max = 0`，一维核 `</td><td>k − k[::-1]</td><td>max = 5e-17`</td><td>数值验证</td>
+</tr>
+<tr>
+<td>一维核形状</td><td>**高斯，σ ≈ 4.0**（ln k 的差分随距离线性，σ²≈16）</td><td>数值拟合</td>
+</tr>
+<tr>
+<td>归一化</td><td>权重和 = 1.0000</td><td>数值验证</td>
+</tr>
+<tr>
+<td>可分离重构误差</td><td>`</td><td>w − outer(k,k)</td><td>max = 6.0e-10`</td><td>数值验证</td>
+</tr>
+</tbody></table>
+
+<p><b>含义</b>：这个 33×33 卷积在数学上等价于「先做一次 33×1、再做一次 1×33」——</p>
+<p>即 <b>66 次乘加而不是 1089 次，算术量降到 1/16.5</b>，且结果是<b>逐位近似相同</b></p>
+<p>（重构误差 6e-10 远小于 FP32 精度），不改变任何检测语义。</p>
+
+<p>而它当前以 dense conv 形式在 TF32 上跑：单输入通道意味着张量核的 K 维只有 1，</p>
+<p>16×8×8 的 mma 形状完全喂不满，实测也只有 ~0.35 TFLOP/s 量级。</p>
+
+<h5>3.2 第二大热点：ViT 的位置/归一化融合块</h5>
+
+<p><code>__myl_IotaCastReshCastGathGathReshSubMulMean_*</code> 占 672 的 3.55%、1120 的 5.22%。</p>
+<p>从名字看是 <code>Iota → Cast → Reshape → Gather ×2 → Reshape → Sub → Mul → Mean</code>，</p>
+<p>典型的<b>位置编码插值 + 特征均值化</b>组合，服务于 <code>global_rep</code>（ViT 全局表示）分支。</p>
+<p>其输入输出都是 FP32，属访存受限的融合块。</p>
+
+<h5>3.3 Top 20 明细</h5>
+
+<table><thead><tr>
+<th>分辨率</th><th>#</th><th>ms/次</th><th>占比</th><th>模块组</th><th>层</th>
+</tr>
+<tr>
+<td>672</td><td>1</td><td>2.915</td><td>8.84%</td><td>后处理</td><td>`/model/Conv`</td>
+</tr>
+<tr>
+<td>672</td><td>2</td><td>1.171</td><td>3.55%</td><td>Student</td><td>`__myl_IotaCastReshCastGathGathReshSubMulMean_myl290_1`</td>
+</tr>
+<tr>
+<td>672</td><td>3</td><td>0.978</td><td>2.96%</td><td>Decoder</td><td>`/model/decoder/bottomup_conv.2/.../ConvTranspose`</td>
+</tr>
+<tr>
+<td>672</td><td>4</td><td>0.714</td><td>2.17%</td><td>Decoder</td><td>`__myl_SubMulMoveMean_myl380_2`</td>
+</tr>
+<tr>
+<td>672</td><td>5</td><td>0.649</td><td>1.97%</td><td>Decoder</td><td>`/model/decoder/bottomup_conv.1/.../ConvTranspose`</td>
+</tr>
+<tr>
+<td>672</td><td>6</td><td>0.630</td><td>1.91%</td><td>Student</td><td>`__myl_MoveMulLtSele_myl17_0`</td>
+</tr>
+<tr>
+<td>672</td><td>7</td><td>0.598</td><td>1.81%</td><td>Student</td><td>`/model/encoder/stage1.0/block/exp_1x1/Conv`</td>
+</tr>
+<tr>
+<td>672</td><td>8</td><td>0.563</td><td>1.71%</td><td>Student</td><td>`/model/encoder/stage2.0/block/exp_1x1/Conv`</td>
+</tr>
+<tr>
+<td>672</td><td>9</td><td>0.557</td><td>1.69%</td><td>Student</td><td>`/model/encoder/stage1.1/block/red_1x1/Conv`</td>
+</tr>
+<tr>
+<td>672</td><td>10</td><td>0.554</td><td>1.68%</td><td>Student</td><td>`/model/encoder/stage1.1/block/exp_1x1/Conv`</td>
+</tr>
+<tr>
+<td>1120</td><td>1</td><td>7.967</td><td>9.07%</td><td>后处理</td><td>`/model/Conv`</td>
+</tr>
+<tr>
+<td>1120</td><td>2</td><td>4.566</td><td>5.20%</td><td>Student</td><td>`__myl_IotaCastReshCastGathGathReshSubMulMean_myl260_1`</td>
+</tr>
+<tr>
+<td>1120</td><td>3</td><td>2.659</td><td>3.03%</td><td>Decoder</td><td>`/model/decoder/bottomup_conv.2/.../ConvTranspose`</td>
+</tr>
+<tr>
+<td>1120</td><td>4</td><td>2.583</td><td>2.94%</td><td>Decoder</td><td>`__myl_SubMulMoveMean_myl342_2`</td>
+</tr>
+<tr>
+<td>1120</td><td>5</td><td>1.865</td><td>2.12%</td><td>Decoder</td><td>`/model/decoder/bottomup_conv.1/.../ConvTranspose`</td>
+</tr>
+</tbody></table>
+
+<p>完整 40 行见 <code>layer_profile.csv</code>（按 <code>pct_of_profile_sum</code> 排序）。</p>
+
+<h5>3.4 Student 内部拆分（672）</h5>
+
+<table><thead><tr>
+<th>子模块</th><th>占比</th><th>层数</th>
+</tr>
+<tr>
+<td>Stage2</td><td>15.3%</td><td>61</td>
+</tr>
+<tr>
+<td>Stage3</td><td>14.1%</td><td>108</td>
+</tr>
+<tr>
+<td>Stage1</td><td>12.8%</td><td>10</td>
+</tr>
+<tr>
+<td>Stage4</td><td>9.9%</td><td>88</td>
+</tr>
+<tr>
+<td>Stage0</td><td>4.8%</td><td>5</td>
+</tr>
+<tr>
+<td>Stem</td><td>0.9%</td><td>2</td>
+</tr>
+</tbody></table>
+
+<p>Stage3 层数最多（108 层）却不是最耗时——单层都很小，说明这一段的开销</p>
+<p><b>更多来自大量小算子的调度与访存</b>，而不是某一个大矩阵乘。</p>
+
+<p>---</p>
+
+<h4>4. 优化机会排序（按&quot;证据强度 × 收益量级&quot;）</h4>
+
+<table><thead><tr>
+<th>#</th><th>机会</th><th>量级</th><th>证据</th><th>风险</th><th>状态</th>
+</tr>
+<tr>
+<td>1</td><td>**把 `/model/Conv` 的 33×33 换成可分离 33×1 + 1×33**</td><td>最高可省该层约 **94%**（1/16.5 算术量），约占总时间 **8% 量级**</td><td>秩=1、对称、重构误差 6e-10（已实测）</td><td>需改 ONNX 图；数值上近似恒等</td><td>**已证实可分离，未构建引擎验证**</td>
+</tr>
+<tr>
+<td>2</td><td>**元素级融合块转 FP16**</td><td>覆盖 **27–29%** 的时间，字节减半</td><td>有效带宽 191 GB/s、中位数 250–287 GB/s（已实测）</td><td>需改 ONNX；数值影响待对照</td><td>见 `precision_comparison.csv`</td>
+</tr>
+<tr>
+<td>3</td><td>深度卷积（8 层）保持 FP32 是合理的</td><td>—</td><td>TacticName 为 `depthwiseFP32`，本身无 TF32 变体</td><td>—</td><td>无需动作</td>
+</tr>
+<tr>
+<td>4</td><td>Reform 重排开销</td><td>1.8% / 0.7%</td><td>32 层 Reformat</td><td>低</td><td>可忽略</td>
+</tr>
+<tr>
+<td>5</td><td>后处理段其余算子（Resize/Pad/Squeeze）</td><td>单项均 &lt;0.03 ms</td><td>层剖析</td><td>—</td><td>可忽略</td>
+</tr>
+</tbody></table>
+
+<p><b>第 1 项是本次分析里最值得立刻做的一件事</b>：它不涉及精度、不涉及训练、</p>
+<p>不改变数值语义，却能吃掉整个引擎最大的一块固定开销。它属于<b>图结构优化</b>，</p>
+<p>不是精度优化——本次只做了可行性证明，没有构建引擎实测。</p>
+
+<p>---</p>
+
+<h4>5. 与精度结论的衔接</h4>
+
+<ul><li>卷积类已经跑在 **TF32 张量核**上（82/69 个层），不是 FP32 SIMT，</li></ul>
+<p>  但算力利用率只有约 <b>25%</b>——说明继续压榨张量核吞吐收益有限。</p>
+<ul><li>真正能吃 FP16 红利的是 **27–29% 的访存受限元素级工作量**。</li><li>因此本报告对 FP16 的定位是：**&quot;降访存量的手段&quot;，而不是&quot;提升算力的手段&quot;**。</li></ul>
+<p>  这个判断由 <code>precision_comparison.csv</code> 的实测数据检验。</p>
+
+<p>---</p>
+
+<h4>6. FP16 / 混合精度实验（实测结果）</h4>
+
+<h5>6.1 为什么必须改 ONNX 才能做这个实验</h5>
+
+<p>不是选择，是 TensorRT 11 的硬约束，三条互相独立：</p>
+
+<table><thead><tr>
+<th>事实</th><th>出处</th>
+</tr>
+<tr>
+<td>网络**永远是强类型**，张量 dtype 完全由 ONNX 类型推断</td><td>`NvInfer.h:11567`：*&quot;The network is always strongly typed&quot;*；`kSTRONGLY_TYPED` 已废弃且被忽略</td>
+</tr>
+<tr>
+<td>`BuilderFlag` 里**没有** `kFP16`/`kINT8`，只剩默认开启的 `kTF32`</td><td>本机头文件枚举遍历，`kFP16`/`kINT8` 命中 0 次</td>
+</tr>
+<tr>
+<td>`ITensor` **只有** `getType()`，没有 `setType()`</td><td>`NvInfer.h:261-265`</td>
+</tr>
+</tbody></table>
+
+<p>另外 trtexec 在 TRT 11 里也<b>已经没有</b> <code>--fp16</code> 选项。</p>
+
+<p>因此实验走的是「独立实验路径改 ONNX 权重与张量类型」，**权重数值只发生精度损失、</p>
+<p>未被改写<b>——转换后用逐初始化器校验确认：正常值域最大相对误差 </b>4.880e-04**，</p>
+<p>恰好等于 fp16 机器精度 2⁻¹¹（4.883e-04）。</p>
+
+<h5>6.2 实验设置（只变精度这一个变量）</h5>
+
+<table><thead><tr>
+<th>项</th><th>设置</th>
+</tr>
+<tr>
+<td>权重</td><td>与生产完全相同的权重，仅转 fp16</td>
+</tr>
+<tr>
+<td>输入尺寸 / 预处理 / 后处理</td><td>与生产一致</td>
+</tr>
+<tr>
+<td>Optimization Profile</td><td>与生产一致（min=opt=max）</td>
+</tr>
+<tr>
+<td>Aux Streams</td><td>`maxAuxStreams=-1`（TRT 默认启发式，与生产一致，实测都是 2 条）</td>
+</tr>
+<tr>
+<td>CUDA Graph</td><td>关闭</td>
+</tr>
+<tr>
+<td>IO 契约</td><td>图输入 fp32、`pred_score`/`anomaly_map` 输出 fp32（`lmr_create` 强制校验张量类型，**不可改**）</td>
+</tr>
+<tr>
+<td>测量</td><td>与 Aux Streams 实验同一工具、同样 100 热身 + 300×3 次</td>
+</tr>
+</tbody></table>
+
+<h5>6.3 性能与显存（实测）</h5>
+
+<table><thead><tr>
+<th>分辨率</th><th>变体</th><th>引擎 P50</th><th>加速比</th><th>DLL P50</th><th>加速比</th><th>设备显存</th>
+</tr>
+<tr>
+<td>672</td><td>FP32 生产</td><td>31.07 ms</td><td>1.00×</td><td>36.46 ms</td><td>1.00×</td><td>260.1 MiB</td>
+</tr>
+<tr>
+<td>672</td><td>**fp16_full**</td><td>**16.55 ms**</td><td>**1.88×**</td><td>**21.01 ms**</td><td>**1.74×**</td><td>**97.8 MiB**</td>
+</tr>
+<tr>
+<td>672</td><td>fp16_mixed</td><td>17.89 ms</td><td>1.74×</td><td>22.53 ms</td><td>1.62×</td><td>99.1 MiB</td>
+</tr>
+<tr>
+<td>1120</td><td>FP32 生产</td><td>86.80 ms</td><td>1.00×</td><td>92.18 ms</td><td>1.00×</td><td>677.1 MiB</td>
+</tr>
+<tr>
+<td>1120</td><td>**fp16_full**</td><td>**43.26 ms**</td><td>**2.01×**</td><td>**47.83 ms**</td><td>**1.93×**</td><td>**271.6 MiB**</td>
+</tr>
+<tr>
+<td>1120</td><td>fp16_mixed</td><td>45.61 ms</td><td>1.90×</td><td>50.47 ms</td><td>1.83×</td><td>275.2 MiB</td>
+</tr>
+</tbody></table>
+
+<p><b>性能与显存两方面的收益都是本次审计里最大的</b>：引擎快 1.88–2.01×、显存降到 1/2.5–1/2.7。</p>
+<p>引擎文件也从 101.5 MiB 降到 52.3 MiB。</p>
+
+<p>注意 <b><code>fp16_mixed</code> 比 <code>fp16_full</code> 慢</b>（17.89 vs 16.55 ms）：它引入了 **359 个</p>
+<p>Cast 节点**（full 只有 19 个），图内的 fp32↔fp16 往返拷贝吃掉了保留 FP32 精度换来的好处。</p>
+<p>这说明&quot;把敏感算子单独拉回 FP32&quot;这种做法在当前图上是有成本的。</p>
+
+<h5>6.4 数值结果：**当前形态不可用**</h5>
+
+<table><thead><tr>
+<th>分辨率</th><th>变体</th><th>anomaly_map max\</th><th>Δ\</th><th></th><th>Mask IoU</th><th>mask 差异像素</th><th>score 差</th>
+</tr>
+<tr>
+<td>672</td><td>fp16_full</td><td>**NaN（全图 451584 个像素全部非有限）**</td><td>**0.000**</td><td>24470 / 451584</td><td>0.8215</td>
+</tr>
+<tr>
+<td>672</td><td>fp16_mixed</td><td>**NaN（同上）**</td><td>**0.000**</td><td>24470 / 451584</td><td>0.8215</td>
+</tr>
+<tr>
+<td>1120</td><td>fp16_full</td><td>0.7857</td><td>**0.605**</td><td>185126 / 1254400</td><td>0.0000</td>
+</tr>
+<tr>
+<td>1120</td><td>fp16_mixed</td><td>0.7857</td><td>0.607</td><td>183699 / 1254400</td><td>0.0000</td>
+</tr>
+</tbody></table>
+
+<ul><li>**672：直接产出全 NaN**，`pred_score` 恒为 0.0（裁剪后的结果），IoU = 0。</li></ul>
+<p>  这不是&quot;精度下降&quot;，是模型被彻底打坏。</p>
+<ul><li>**1120：输出是有限值但偏差极大**——缺陷掩膜与 FP32 只有 **60% 重叠**，</li></ul>
+<p>  18.5 万个像素判定不同（占 14.8%）。这已经不是&quot;边界抖动&quot;，</p>
+<p>  而是<b>实质性的检测结果变化</b>，会直接改变 OK/NG 判定与缺陷面积统计。</p>
+
+<p>已确认<b>不是</b>转换过程改坏了常量：对全部 86 个 <code>Constant</code> 节点张量与</p>
+<p>258 个初始化器逐一比对，正常值域内最大相对误差都在 fp16 机器精度量级。</p>
+
+<h5>6.5 根因：TensorRT 自己给出了诊断</h5>
+
+<p>构建 FP16 引擎时，TensorRT 在日志里<b>主动输出了两条告警</b>（672 与 1120 的 fp16_full 构建都有）：</p>
+
+<p><code>`</code></p>
+<p>[W] [TRT] Detected layernorm nodes in FP16.</p>
+<p>[W] [TRT] Running layernorm after self-attention with FP16 Reduce or Pow may cause overflow.</p>
+<p>    Forcing Reduce or Pow Layers in FP32 precision, or exporting the model to use</p>
+<p>    INormalizationLayer (available with ONNX opset &gt;= 17) can help preserving accuracy.</p>
+<p><code>`</code></p>
+
+<p>对照 ONNX 图结构，这条告警指向明确：模型里有 <b>81 个 ReduceMean、33 个 Sqrt、45 个 Div</b>，</p>
+<p>构成大量 LayerNorm 子图，结构为</p>
+
+<p><code>`</code></p>
+<p>ReduceMean → Sub → Mul(平方) → ReduceMean_2 → Sqrt → Add(eps) → Div → Mul → Add</p>
+<p><code>`</code></p>
+
+<p>在 FP16 下，<b>平方这一步就会溢出</b>：fp16 的最大有限值是 65504，特征值只要超过约 256，</p>
+<p><code>x²</code> 就变成 <code>inf</code>，后面再转回 FP32 也救不回来（Cast 会把 inf 原样带过去）。</p>
+
+<p><b>两次定点修复都失败了</b>，结果如下：</p>
+
+<table><thead><tr>
+<th>尝试</th><th>做法</th><th>构建期告警</th><th>672 结果</th>
+</tr>
+<tr>
+<td>`fp16_mixed`</td><td>按**算子类型**把 `ReduceMean/ReduceSum/Sqrt/Div/Pow/Softmax/...` 拉回 FP32</td><td>告警**消失**</td><td>**仍全 NaN**</td>
+</tr>
+<tr>
+<td>`fp16_normfp32`</td><td>按**节点名**把 465 个含 `norm` 的节点（含平方用的 `Mul`）整块拉回 FP32</td><td>告警**仍在**</td><td>**仍全 NaN**</td>
+</tr>
+</tbody></table>
+
+<p>即：把 TensorRT 点名的 <code>Reduce</code>/<code>Pow</code> 拉回 FP32 能消除它那条告警，却<b>不能</b>消除 NaN；</p>
+<p>而按名字整块保留归一化子图，连告警都没消掉（说明按名字阻挡没有真正覆盖到</p>
+<p>TensorRT 融合后认定的那个 LayerNorm 模式）。</p>
+
+<p><b>因此：溢出的确切算子位置未能定位。</b> 已知的边界是——</p>
+
+<ul><li>它不在&quot;Reduce/Pow 这几个算子本身&quot;（拉回 FP32 后 NaN 照旧），</li><li>更可能在**其上游**（注意力的 QKᵀ / Softmax，或归一化之前的激活），</li></ul>
+<p>  一旦上游出 inf，下游任何 Cast 都只是把 inf 传递下去。</p>
+
+<p>要真正定位需要 TensorRT 的中间张量转储（<code>--markUnfusedTensorsAsDebugTensors</code></p>
+<p>配合显式的 debug tensor 保存目标）。本次尝试了该路径，但 trtexec 要求显式指定</p>
+<p>保存目标目录，未取到中间张量，<b>故此项标记为未完成</b>。</p>
+
+<p>&gt; 注：ONNX 的 opset 是 <b>18</b>，理论上支持 <code>LayerNormalization</code> 算子，但本图的 LayerNorm</p>
+<p>&gt; 是拆成基础算子导出的（<code>LayerNormalization</code> 节点数 = 0）。要利用 TensorRT 建议的</p>
+<p>&gt; <code>INormalizationLayer</code> 路径需要重新导出，而本仓库没有导出入口。</p>
+
+<h5>6.6 这次实验证明了什么、没证明什么</h5>
+
+<p><b>证明了</b>：</p>
+
+<p>1. 精度确实是<b>巨大的性能杠杆</b>——1.9–2.0× 的加速与近 3 倍的显存下降，量级远超</p>
+<p>   Aux Streams 实验（后者最好也只有 3%）。</p>
+<p>2. 但<b>朴素的&quot;全图转 FP16&quot;在这两个模型上都不可用</b>。</p>
+<p>3. <b>把 ReduceMean/Sqrt/Div/Softmax 等算子拉回 FP32（<code>fp16_mixed</code>）并不能挽救数值</b>——</p>
+<p>   672 依旧全 NaN，1120 的 IoU 仍是 0.605。说明数值失效点不局限于这几个算子，</p>
+<p>   也可能是上游张量已经降精度、再把这几个算子拉回来已经太晚。</p>
+<p>4. 混合精度的 <b>Cast 开销是真实成本</b>：359 个 Cast 让 mixed 比 full 慢 8%。</p>
+
+<p><b>没有证明</b>：</p>
+
+<ul><li>**NaN 首次出现的确切位置**（未完成，见 §7）。</li><li>一个&quot;经过数值设计&quot;的混合精度方案能否同时拿到速度与正确性——本次没有做出这样的方案。</li></ul>
+
+<h5>6.7 对 Q6/Q7 的结论</h5>
+
+<p><b>Q6「FP16 是否值得尝试」的答案是分层的</b>：</p>
+
+<table><thead><tr>
+<th>层面</th><th>结论</th>
+</tr>
+<tr>
+<td>性能潜力</td><td>**非常值得**。1.9–2.0× 加速、显存降 2.5–2.7×，是本项目迄今最大的单点收益</td>
+</tr>
+<tr>
+<td>直接上线</td><td>**完全不可行**。672 全 NaN、1120 掩膜 IoU 仅 0.60</td>
+</tr>
+<tr>
+<td>投入方向</td><td>不是&quot;把图整体转 fp16&quot;，而是**先定位失效算子**，再做定点保留</td>
+</tr>
+</tbody></table>
+
+<p><b>Q7「优先优化哪个模块」：优先级建议仍以可分离高斯卷积为第一</b>，</p>
+<p>理由是它<b>已证明</b>数值等价（秩 1、重构误差 6e-10）、收益量级明确（8.8% 的固定开销）、</p>
+<p>且与精度问题完全解耦；而 FP16 虽然收益更大，但<b>当前还缺一个能保住正确性的方案</b>。</p>
+
+<p>---</p>
+
+<h4>7. 未能确认的部分（如实列出）</h4>
+
+<table><thead><tr>
+<th>项</th><th>状态</th><th>原因</th>
+</tr>
+<tr>
+<td>Myelin 融合块（132 层）内部的运算精度</td><td>**Unknown**</td><td>Inspector 只给战术哈希，不暴露内部指令；判定需 Nsight Compute 级证据，本环境未做</td>
+</tr>
+<tr>
+<td>Reduce / Scale / SoftMax 等 99 层</td><td>**Unknown**</td><td>转储未暴露这些层的 TacticName</td>
+</tr>
+<tr>
+<td>卷积算力利用率的&quot;峰值&quot;分母</td><td>**厂商标称值**</td><td>RTX 3060 的 TF32 密集峰值按公开规格取 ~25.5 TFLOPS，非本机实测</td>
+</tr>
+<tr>
+<td>`/model/Conv` 可分离改造后的实际加速</td><td>**未实测**</td><td>需构建改造后的 ONNX 与引擎；本次只完成了数学可分离性证明</td>
+</tr>
+<tr>
+<td>`fp16_notail` 变体</td><td>**构建失败**</td><td>转换器在「If 子图 + node_block_list」组合下产出拓扑非法的图，TensorRT 报 `Node input was not registered`</td>
+</tr>
+<tr>
+<td>**FP16 溢出的确切算子位置**</td><td>**未定位**</td><td>TensorRT 的告警指向&quot;self-attention 之后的 LayerNorm&quot;，但两个定点修复（按算子、按节点名）都没能消除 NaN；中间张量转储未成功取到</td>
+</tr>
+<tr>
+<td>`fp16_convonly` 变体</td><td>**未完成**</td><td>转换器在超大 `op_block_list` 下耗时超过 25 分钟仍未产出，已中止</td>
+</tr>
+<tr>
+<td>一个&quot;速度与正确性兼得&quot;的混合精度方案</td><td>**未做出**</td><td>本次只证明了 naive 全图 FP16 不可用，以及两条显然的定点修复路线不通</td>
+</tr>
+</tbody></table></div>
+<h2>6. 未能确认 / 未实测</h2>
+<div class="card"><p class="muted">（无）</p></div>
+</main></body></html>

@@ -183,12 +183,31 @@ std::string groupSuffix(int maxAuxStreams) {
     return maxAuxStreams < 0 ? "_default" : ("_aux" + std::to_string(maxAuxStreams));
 }
 
+// 20261015 精度审计：kDETAILED 的引擎只多一份诊断元数据，算子/精度/调度都不变，
+// 但文件名必须区分开，免得和性能基线引擎混用。
+trt::TrtEngine::ProfilingVerbosity parseProfilingVerbosity(const std::string& text) {
+    if (text == "detailed") return trt::TrtEngine::ProfilingVerbosity::Detailed;
+    if (text == "layer" || text == "layer-names-only") {
+        return trt::TrtEngine::ProfilingVerbosity::LayerNamesOnly;
+    }
+    return trt::TrtEngine::ProfilingVerbosity::Unset;
+}
+
+std::string profilingSuffix(trt::TrtEngine::ProfilingVerbosity v) {
+    switch (v) {
+        case trt::TrtEngine::ProfilingVerbosity::Detailed: return "_detailed";
+        case trt::TrtEngine::ProfilingVerbosity::LayerNamesOnly: return "_layernames";
+        default: return "";
+    }
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
     // 默认建 -1(生产默认启发式) 与 0..3（A0–A3）。P 组是本次实验的参照锚点：
     // 它证明“A2 ≈ 现有生产引擎”，从而让 A0–A3 的结论能直接回答生产问题。
     std::string onnxPath, outDir = "aux_engines", prefix, streamsText = "-1,0,1,2,3", inspectPath;
+    std::string verbosityText = "none";
     int size = 0;
     bool fp16 = true;
 
@@ -224,6 +243,7 @@ int main(int argc, char** argv) {
         else if (arg == "--prefix")      prefix = next("--prefix");
         else if (arg == "--streams")     streamsText = next("--streams");
         else if (arg == "--inspect")     inspectPath = next("--inspect");
+        else if (arg == "--profiling-verbosity") verbosityText = next("--profiling-verbosity");
         else if (arg == "--fp16")        fp16 = true;
         else if (arg == "--fp32")        fp16 = false;
         else if (arg == "-h" || arg == "--help") { printUsage(); return 0; }
@@ -260,6 +280,7 @@ int main(int argc, char** argv) {
 
     std::vector<int> streams;
     if (!parseStreams(streamsText, streams)) return 2;
+    const trt::TrtEngine::ProfilingVerbosity verbosity = parseProfilingVerbosity(verbosityText);
 
     const std::string resolvedPrefix =
         prefix.empty() ? (std::filesystem::path(onnxPath).stem().string() + "_" + std::to_string(size))
@@ -286,7 +307,8 @@ int main(int argc, char** argv) {
     int failures = 0;
     for (int maxAux : streams) {
         const std::string enginePath =
-            (std::filesystem::path(outDir) / (resolvedPrefix + groupSuffix(maxAux) + ".engine")).string();
+            (std::filesystem::path(outDir) /
+             (resolvedPrefix + groupSuffix(maxAux) + profilingSuffix(verbosity) + ".engine")).string();
 
         std::cout << "---- " << groupId(maxAux) << ": maxAuxStreams="
                   << (maxAux < 0 ? std::string("(不设置，用 TRT 默认启发式)") : std::to_string(maxAux))
@@ -295,7 +317,8 @@ int main(int argc, char** argv) {
         trt::TrtEngine engine;
         trt::TrtEngine::BuildStats stats;
         const trt::Precision precision = fp16 ? trt::Precision::FP16 : trt::Precision::FP32;
-        if (!engine.buildEngineFile(onnxPath, enginePath, precision, size, size, maxAux, &stats)) {
+        if (!engine.buildEngineFile(onnxPath, enginePath, precision, size, size, maxAux, &stats,
+                                    verbosity)) {
             std::cerr << "构建失败: A" << maxAux << std::endl;
             ++failures;
             continue;
@@ -303,7 +326,8 @@ int main(int argc, char** argv) {
 
         // 元数据 JSON：构建参数 + 引擎事实，报告与复现都靠它。
         const std::string metaPath =
-            (std::filesystem::path(outDir) / (resolvedPrefix + groupSuffix(maxAux) + ".json")).string();
+            (std::filesystem::path(outDir) /
+             (resolvedPrefix + groupSuffix(maxAux) + profilingSuffix(verbosity) + ".json")).string();
 
         std::ofstream meta(metaPath);
         if (!meta) {

@@ -17,3 +17,9 @@ run_aux/out/nsys/
 *.nsys-rep
 *.qdstrm
 *.sqlite
+
+# 精度审计的可再生产物：引擎、实验 ONNX、导出的张量都能由 run_prec/ 下的脚本重建，
+# 合计约 1 GB，不入库。CSV/日志/报告要保留。
+reports/trt_precision_profiling/engines/
+reports/trt_precision_profiling/exp_onnx/
+reports/trt_precision_profiling/tensors/

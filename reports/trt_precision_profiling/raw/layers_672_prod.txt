@@ -1,0 +1,599 @@
+Layers:
+/pre_processor/export_transform/Resize
+Reformatting CopyNode for Output Tensor 0 to /pre_processor/export_transform/Resize
+/pre_processor/export_transform/Constant_20_output_0 + ONNXTRT_Broadcast_102
+/pre_processor/export_transform/Constant_19_output_0 + ONNXTRT_Broadcast
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/pre_processor/export_transform/Sub), PWN(/pre_processor/export_transform/Div))
+Reformatting CopyNode for Input Tensor 2 to PWN(PWN(/pre_processor/export_transform/Sub), PWN(/pre_processor/export_transform/Div))
+__myl_SubDiv_myl6_0
+Reformatting CopyNode for Output Tensor 0 to PWN(PWN(/pre_processor/export_transform/Sub), PWN(/pre_processor/export_transform/Div))
+/model/encoder/stem/stem.0/Conv
+Reformatting CopyNode for Input Tensor 0 to PWN(/model/encoder/stem/stem.2/LeakyRelu)
+__myl_MoveMulLtSele_myl10_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage0.0/block/exp_1x1/Conv
+/model/encoder/stage0.0/block/exp_1x1/Conv
+__myl_MoveMulLtSele_myl13_0
+/model/encoder/stage0.0/block/conv_3x3/Conv
+__myl_MoveMulLtSele_myl15_0
+/model/encoder/stage0.0/block/red_1x1/Conv
+/model/encoder/stage1.0/block/exp_1x1/Conv
+Reformatting CopyNode for Input Tensor 0 to PWN(/model/encoder/stage1.0/block/exp_1x1_act/LeakyRelu)
+__myl_MoveMulLtSele_myl19_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage1.0/block/conv_3x3/Conv
+/model/encoder/stage1.0/block/conv_3x3/Conv
+__myl_MoveMulLtSele_myl22_0
+/model/encoder/stage1.0/block/red_1x1/Conv
+/model/encoder/stage1.1/block/exp_1x1/Conv
+Reformatting CopyNode for Input Tensor 0 to PWN(/model/encoder/stage1.1/block/exp_1x1_act/LeakyRelu)
+__myl_MoveMulLtSele_myl26_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage1.1/block/conv_3x3/Conv
+/model/encoder/stage1.1/block/conv_3x3/Conv
+Reformatting CopyNode for Input Tensor 0 to PWN(/model/encoder/stage1.1/block/conv_3x3_act/LeakyRelu)
+__myl_MoveMulLtSele_myl30_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage1.1/block/red_1x1/Conv + /model/encoder/stage1.1/Add
+/model/encoder/stage1.1/block/red_1x1/Conv + /model/encoder/stage1.1/Add
+/model/encoder/stage2.0/block/exp_1x1/Conv
+Reformatting CopyNode for Input Tensor 0 to PWN(/model/encoder/stage2.0/block/exp_1x1_act/LeakyRelu)
+__myl_MoveMulLtSele_myl35_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage2.0/block/conv_3x3/Conv
+/model/encoder/stage2.0/block/conv_3x3/Conv
+Reformatting CopyNode for Input Tensor 0 to PWN(/model/encoder/stage2.0/block/conv_3x3_act/LeakyRelu)
+__myl_MoveMulLtSele_myl39_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage2.0/block/red_1x1/Conv
+/model/encoder/stage2.0/block/red_1x1/Conv
+/model/encoder/stage2.1/local_rep/local_rep.0/local_rep.0.0/Conv
+Reformatting CopyNode for Input Tensor 0 to PWN(/model/encoder/stage2.1/local_rep/local_rep.0/local_rep.0.2/LeakyRelu)
+__myl_MoveMulLtSele_myl44_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage2.1/local_rep/local_rep.1/Conv
+/model/encoder/stage2.1/local_rep/local_rep.1/Conv
+__myl_Move_myl47_0
+__myl_IotaCastMulReshAddCastGathGathTranReshMean_myl47_1
+__myl_SubMulMoveMean_myl47_2
+__myl_SqrtAddDivMulMulMulAdd_myl47_3
+/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+Reformatting CopyNode for Output Tensor 0 to /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Split
+/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Softmax
+Reformatting CopyNode for Input Tensor 1 to PWN(/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Mul)
+__myl_Mul_myl53_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/ReduceSum
+/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/ReduceSum
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Relu), PWN(/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Expand + /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Mul_1))
+__myl_MaxMul_myl57_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage2.1/global_rep/global_rep.0/Add
+/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage2.1/global_rep/global_rep.0/Add
+/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/ReduceMean
+/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_1
+__myl_SubMul_myl62_0
+/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Sqrt), /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Constant_1_output_0 + ONNXTRT_Broadcast_178 + /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Add), PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Sub_1), PWN(/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Div)))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Sqrt), /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Constant_1_output_0 + ONNXTRT_Broadcast_178 + /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Add), PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Sub_1), PWN(/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Div)))
+Reformatting CopyNode for Input Tensor 2 to PWN(PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Sqrt), /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Constant_1_output_0 + ONNXTRT_Broadcast_178 + /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Add), PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Sub_1), PWN(/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Div)))
+__myl_SqrtAddSubDiv_myl67_0
+Reformatting CopyNode for Input Tensor 0 to onnx::Mul_2223 + /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2222 + /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Add_1
+onnx::Mul_2223 + /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2222 + /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Add_1
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.1/Conv
+/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.1/Conv
+__myl_MoveMulLtSele_myl72_0
+/model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage2.1/global_rep/global_rep.0/Add_1
+/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/ReduceMean
+/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/ReduceMean_1
+__myl_SubMul_myl76_0
+/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/ReduceMean_2
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Sqrt), /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Constant_1_output_0 + ONNXTRT_Broadcast_182 + /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Add), PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Sub_1), PWN(/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Div)))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Sqrt), /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Constant_1_output_0 + ONNXTRT_Broadcast_182 + /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Add), PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Sub_1), PWN(/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Div)))
+Reformatting CopyNode for Input Tensor 2 to PWN(PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Sqrt), /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Constant_1_output_0 + ONNXTRT_Broadcast_182 + /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Add), PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Sub_1), PWN(/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Div)))
+__myl_SqrtAddSubDiv_myl81_0
+Reformatting CopyNode for Input Tensor 0 to onnx::Mul_2225 + /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Mul_1 + onnx::Add_2224 + /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Add_1
+onnx::Mul_2225 + /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Mul_1 + onnx::Add_2224 + /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Add_1
+/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+Reformatting CopyNode for Output Tensor 0 to /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Split
+/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Softmax
+Reformatting CopyNode for Input Tensor 1 to PWN(/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Mul)
+__myl_Mul_myl89_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/ReduceSum
+/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/ReduceSum
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Relu), PWN(/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Expand + /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Mul_1))
+__myl_MaxMul_myl93_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage2.1/global_rep/global_rep.1/Add
+/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage2.1/global_rep/global_rep.1/Add
+/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/ReduceMean
+/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_1
+__myl_SubMul_myl98_0
+/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Sqrt), /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Constant_1_output_0 + ONNXTRT_Broadcast_227 + /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Add), PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Sub_1), PWN(/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Div)))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Sqrt), /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Constant_1_output_0 + ONNXTRT_Broadcast_227 + /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Add), PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Sub_1), PWN(/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Div)))
+Reformatting CopyNode for Input Tensor 2 to PWN(PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Sqrt), /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Constant_1_output_0 + ONNXTRT_Broadcast_227 + /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Add), PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Sub_1), PWN(/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Div)))
+__myl_SqrtAddSubDiv_myl103_0
+Reformatting CopyNode for Input Tensor 0 to onnx::Mul_2227 + /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2226 + /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Add_1
+onnx::Mul_2227 + /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2226 + /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Add_1
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.1/Conv
+/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.1/Conv
+__myl_MoveMulLtSele_myl108_0
+/model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage2.1/global_rep/global_rep.1/Add_1
+/model/encoder/stage2.1/global_rep/global_rep.2/ReduceMean
+/model/encoder/stage2.1/global_rep/global_rep.2/ReduceMean_1
+__myl_SubMul_myl112_0
+/model/encoder/stage2.1/global_rep/global_rep.2/ReduceMean_2
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.2/Sqrt), /model/encoder/stage2.1/global_rep/global_rep.2/Constant_1_output_0 + ONNXTRT_Broadcast_231 + /model/encoder/stage2.1/global_rep/global_rep.2/Add), PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.2/Sub_1), PWN(/model/encoder/stage2.1/global_rep/global_rep.2/Div)))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.2/Sqrt), /model/encoder/stage2.1/global_rep/global_rep.2/Constant_1_output_0 + ONNXTRT_Broadcast_231 + /model/encoder/stage2.1/global_rep/global_rep.2/Add), PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.2/Sub_1), PWN(/model/encoder/stage2.1/global_rep/global_rep.2/Div)))
+Reformatting CopyNode for Input Tensor 2 to PWN(PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.2/Sqrt), /model/encoder/stage2.1/global_rep/global_rep.2/Constant_1_output_0 + ONNXTRT_Broadcast_231 + /model/encoder/stage2.1/global_rep/global_rep.2/Add), PWN(PWN(/model/encoder/stage2.1/global_rep/global_rep.2/Sub_1), PWN(/model/encoder/stage2.1/global_rep/global_rep.2/Div)))
+__myl_SqrtAddSubDiv_myl117_0
+Reformatting CopyNode for Input Tensor 0 to onnx::Mul_2229 + /model/encoder/stage2.1/global_rep/global_rep.2/Mul_1 + onnx::Add_2228 + /model/encoder/stage2.1/global_rep/global_rep.2/Add_1
+onnx::Mul_2229 + /model/encoder/stage2.1/global_rep/global_rep.2/Mul_1 + onnx::Add_2228 + /model/encoder/stage2.1/global_rep/global_rep.2/Add_1
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage2.1/Reshape_2 + /model/encoder/stage2.1/Reshape_3 + /model/encoder/stage2.1/Transpose_1
+/model/encoder/stage2.1/Reshape_2 + /model/encoder/stage2.1/Reshape_3 + /model/encoder/stage2.1/Transpose_1
+/model/encoder/stage2.1/Reshape_4
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage2.1/conv_proj/conv_proj.0/Conv
+/model/encoder/stage2.1/conv_proj/conv_proj.0/Conv
+/model/encoder/stage3.0/block/exp_1x1/Conv
+Reformatting CopyNode for Input Tensor 0 to PWN(/model/encoder/stage3.0/block/exp_1x1_act/LeakyRelu)
+__myl_MoveMulLtSele_myl127_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.0/block/conv_3x3/Conv
+/model/encoder/stage3.0/block/conv_3x3/Conv
+Reformatting CopyNode for Input Tensor 0 to PWN(/model/encoder/stage3.0/block/conv_3x3_act/LeakyRelu)
+__myl_MoveMulLtSele_myl131_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.0/block/red_1x1/Conv
+/model/encoder/stage3.0/block/red_1x1/Conv
+/model/encoder/stage3.1/local_rep/local_rep.0/local_rep.0.0/Conv
+__myl_MoveMulLtSele_myl135_0
+/model/encoder/stage3.1/local_rep/local_rep.1/Conv
+Reformatting CopyNode for Input Tensor 0 to {ForeignNode[/model/encoder/stage3.1/Range.../model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.0/Add_1]}
+__myl_Move_myl138_0
+__myl_IotaCastMulReshAddCastGathGathTranReshMean_myl138_1
+__myl_SubMulMoveMean_myl138_2
+__myl_SqrtAddDivMulMulMulAdd_myl138_3
+/model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+Reformatting CopyNode for Output Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+/model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Split
+/model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Softmax
+Reformatting CopyNode for Input Tensor 1 to PWN(/model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Mul)
+__myl_Mul_myl144_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/ReduceSum
+/model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/ReduceSum
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Relu), PWN(/model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Expand + /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Mul_1))
+__myl_MaxMul_myl148_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage3.1/global_rep/global_rep.0/Add
+/model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage3.1/global_rep/global_rep.0/Add
+/model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/ReduceMean
+/model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_1
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(/model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Sub), PWN(/model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Mul))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Sub), PWN(/model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Mul))
+__myl_SubMul_myl155_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+/model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+__myl_SqrtAddSubDiv_myl158_0
+onnx::Mul_2243 + /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2242 + /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Add_1
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.1/Conv
+/model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.1/Conv
+Reformatting CopyNode for Input Tensor 0 to PWN(/model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.2/LeakyRelu)
+__myl_MoveMulLtSele_myl163_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage3.1/global_rep/global_rep.0/Add_1
+/model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage3.1/global_rep/global_rep.0/Add_1
+/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/ReduceMean
+/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/ReduceMean_1
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Sub), PWN(/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Mul))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Sub), PWN(/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Mul))
+__myl_SubMul_myl170_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/ReduceMean_2
+/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/ReduceMean_2
+__myl_SqrtAddSubDiv_myl173_0
+onnx::Mul_2245 + /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Mul_1 + onnx::Add_2244 + /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Add_1
+/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+Reformatting CopyNode for Output Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Split
+/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Softmax
+Reformatting CopyNode for Input Tensor 1 to PWN(/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Mul)
+__myl_Mul_myl180_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/ReduceSum
+/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/ReduceSum
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Relu), PWN(/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Expand + /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Mul_1))
+__myl_MaxMul_myl184_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage3.1/global_rep/global_rep.1/Add
+/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage3.1/global_rep/global_rep.1/Add
+/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/ReduceMean
+/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_1
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Sub), PWN(/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Mul))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Sub), PWN(/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Mul))
+__myl_SubMul_myl191_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+__myl_SqrtAddSubDiv_myl194_0
+onnx::Mul_2247 + /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2246 + /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Add_1
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.1/Conv
+/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.1/Conv
+Reformatting CopyNode for Input Tensor 0 to PWN(/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.2/LeakyRelu)
+__myl_MoveMulLtSele_myl199_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage3.1/global_rep/global_rep.1/Add_1
+/model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage3.1/global_rep/global_rep.1/Add_1
+/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/ReduceMean
+/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/ReduceMean_1
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Sub), PWN(/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Mul))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Sub), PWN(/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Mul))
+__myl_SubMul_myl206_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/ReduceMean_2
+/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/ReduceMean_2
+__myl_SqrtAddSubDiv_myl209_0
+onnx::Mul_2249 + /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Mul_1 + onnx::Add_2248 + /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Add_1
+/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+Reformatting CopyNode for Output Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/Split
+/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/Softmax
+Reformatting CopyNode for Input Tensor 1 to PWN(/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/Mul)
+__myl_Mul_myl216_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/ReduceSum
+/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/ReduceSum
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/Relu), PWN(/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/Expand + /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/Mul_1))
+__myl_MaxMul_myl220_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage3.1/global_rep/global_rep.2/Add
+/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage3.1/global_rep/global_rep.2/Add
+/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/ReduceMean
+/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_1
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Sub), PWN(/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Mul))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Sub), PWN(/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Mul))
+__myl_SubMul_myl227_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+__myl_SqrtAddSubDiv_myl230_0
+onnx::Mul_2251 + /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2250 + /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Add_1
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.1/Conv
+/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.1/Conv
+Reformatting CopyNode for Input Tensor 0 to PWN(/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.2/LeakyRelu)
+__myl_MoveMulLtSele_myl235_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage3.1/global_rep/global_rep.2/Add_1
+/model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage3.1/global_rep/global_rep.2/Add_1
+/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.0/ReduceMean
+/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.0/ReduceMean_1
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.0/Sub), PWN(/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.0/Mul))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.0/Sub), PWN(/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.0/Mul))
+__myl_SubMul_myl242_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.0/ReduceMean_2
+/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.0/ReduceMean_2
+__myl_SqrtAddSubDiv_myl245_0
+onnx::Mul_2253 + /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.0/Mul_1 + onnx::Add_2252 + /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.0/Add_1
+/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+Reformatting CopyNode for Output Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.1/Split
+/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.1/Softmax
+Reformatting CopyNode for Input Tensor 1 to PWN(/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.1/Mul)
+__myl_Mul_myl252_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.1/ReduceSum
+/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.1/ReduceSum
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.1/Relu), PWN(/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.1/Expand + /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.1/Mul_1))
+__myl_MaxMul_myl256_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage3.1/global_rep/global_rep.3/Add
+/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage3.1/global_rep/global_rep.3/Add
+/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.0/ReduceMean
+/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_1
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.0/Sub), PWN(/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.0/Mul))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.0/Sub), PWN(/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.0/Mul))
+__myl_SubMul_myl263_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+__myl_SqrtAddSubDiv_myl266_0
+onnx::Mul_2255 + /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2254 + /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.0/Add_1
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.1/Conv
+/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.1/Conv
+Reformatting CopyNode for Input Tensor 0 to PWN(/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.2/LeakyRelu)
+__myl_MoveMulLtSele_myl271_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage3.1/global_rep/global_rep.3/Add_1
+/model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage3.1/global_rep/global_rep.3/Add_1
+/model/encoder/stage3.1/global_rep/global_rep.4/ReduceMean
+/model/encoder/stage3.1/global_rep/global_rep.4/ReduceMean_1
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(/model/encoder/stage3.1/global_rep/global_rep.4/Sub), PWN(/model/encoder/stage3.1/global_rep/global_rep.4/Mul))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage3.1/global_rep/global_rep.4/Sub), PWN(/model/encoder/stage3.1/global_rep/global_rep.4/Mul))
+__myl_SubMul_myl278_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.4/ReduceMean_2
+/model/encoder/stage3.1/global_rep/global_rep.4/ReduceMean_2
+__myl_SqrtAddSubDiv_myl281_0
+onnx::Mul_2257 + /model/encoder/stage3.1/global_rep/global_rep.4/Mul_1 + onnx::Add_2256 + /model/encoder/stage3.1/global_rep/global_rep.4/Add_1
+/model/encoder/stage3.1/Reshape_2 + /model/encoder/stage3.1/Reshape_3 + /model/encoder/stage3.1/Transpose_1
+/model/encoder/stage3.1/Reshape_4
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/conv_proj/conv_proj.0/Conv
+/model/encoder/stage3.1/conv_proj/conv_proj.0/Conv
+/model/encoder/stage4.0/block/exp_1x1/Conv
+Reformatting CopyNode for Input Tensor 0 to PWN(/model/encoder/stage4.0/block/exp_1x1_act/LeakyRelu)
+__myl_MoveMulLtSele_myl289_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage4.0/block/conv_3x3/Conv
+/model/encoder/stage4.0/block/conv_3x3/Conv
+__myl_MoveMulLtSele_myl292_0
+/model/encoder/stage4.0/block/red_1x1/Conv
+/model/encoder/stage4.1/local_rep/local_rep.0/local_rep.0.0/Conv
+__myl_MoveMulLtSele_myl295_0
+/model/encoder/stage4.1/local_rep/local_rep.1/Conv
+Reformatting CopyNode for Input Tensor 0 to {ForeignNode[ONNXTRT_ShapeShuffle_505_output[Constant].../model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.0/Add_1]}
+__myl_Move_myl298_0
+__myl_IotaCastReshCastGathGathReshSubMulMean_myl298_1
+__myl_MoveMeanSqrtAddDivMulMulMulAdd_myl298_2
+/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+Reformatting CopyNode for Output Tensor 0 to /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Split
+/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Softmax
+Reformatting CopyNode for Input Tensor 1 to PWN(/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Mul)
+__myl_Mul_myl304_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/ReduceSum
+/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/ReduceSum
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Relu), PWN(/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Expand + /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Mul_1))
+__myl_MaxMul_myl308_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage4.1/global_rep/global_rep.0/Add
+/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage4.1/global_rep/global_rep.0/Add
+/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/ReduceMean
+/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_1
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Sub), PWN(/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Mul))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Sub), PWN(/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Mul))
+__myl_SubMul_myl315_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Sqrt), /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Constant_1_output_0 + ONNXTRT_Broadcast_560 + /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Add), PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Sub_1), PWN(/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Div)))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Sqrt), /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Constant_1_output_0 + ONNXTRT_Broadcast_560 + /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Add), PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Sub_1), PWN(/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Div)))
+Reformatting CopyNode for Input Tensor 2 to PWN(PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Sqrt), /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Constant_1_output_0 + ONNXTRT_Broadcast_560 + /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Add), PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Sub_1), PWN(/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Div)))
+__myl_SqrtAddSubDiv_myl321_0
+Reformatting CopyNode for Input Tensor 0 to onnx::Mul_2271 + /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2270 + /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Add_1
+onnx::Mul_2271 + /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2270 + /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Add_1
+/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.1/Conv
+Reformatting CopyNode for Input Tensor 0 to PWN(/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.2/LeakyRelu)
+__myl_MoveMulLtSele_myl326_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage4.1/global_rep/global_rep.0/Add_1
+/model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage4.1/global_rep/global_rep.0/Add_1
+/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/ReduceMean
+/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/ReduceMean_1
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Sub), PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Mul))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Sub), PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Mul))
+__myl_SubMul_myl333_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/ReduceMean_2
+/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/ReduceMean_2
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Sqrt), /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Constant_1_output_0 + ONNXTRT_Broadcast_564 + /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Add), PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Sub_1), PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Div)))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Sqrt), /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Constant_1_output_0 + ONNXTRT_Broadcast_564 + /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Add), PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Sub_1), PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Div)))
+Reformatting CopyNode for Input Tensor 2 to PWN(PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Sqrt), /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Constant_1_output_0 + ONNXTRT_Broadcast_564 + /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Add), PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Sub_1), PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Div)))
+__myl_SqrtAddSubDiv_myl339_0
+Reformatting CopyNode for Input Tensor 0 to onnx::Mul_2273 + /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Mul_1 + onnx::Add_2272 + /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Add_1
+onnx::Mul_2273 + /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Mul_1 + onnx::Add_2272 + /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Add_1
+/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+Reformatting CopyNode for Output Tensor 0 to /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Split
+/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Softmax
+Reformatting CopyNode for Input Tensor 1 to PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Mul)
+__myl_Mul_myl347_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/ReduceSum
+/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/ReduceSum
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Relu), PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Expand + /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Mul_1))
+__myl_MaxMul_myl351_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage4.1/global_rep/global_rep.1/Add
+/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage4.1/global_rep/global_rep.1/Add
+/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/ReduceMean
+/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_1
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Sub), PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Mul))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Sub), PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Mul))
+__myl_SubMul_myl358_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Sqrt), /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Constant_1_output_0 + ONNXTRT_Broadcast_609 + /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Add), PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Sub_1), PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Div)))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Sqrt), /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Constant_1_output_0 + ONNXTRT_Broadcast_609 + /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Add), PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Sub_1), PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Div)))
+Reformatting CopyNode for Input Tensor 2 to PWN(PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Sqrt), /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Constant_1_output_0 + ONNXTRT_Broadcast_609 + /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Add), PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Sub_1), PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Div)))
+__myl_SqrtAddSubDiv_myl364_0
+Reformatting CopyNode for Input Tensor 0 to onnx::Mul_2275 + /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2274 + /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Add_1
+onnx::Mul_2275 + /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2274 + /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Add_1
+/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.1/Conv
+Reformatting CopyNode for Input Tensor 0 to PWN(/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.2/LeakyRelu)
+__myl_MoveMulLtSele_myl369_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage4.1/global_rep/global_rep.1/Add_1
+/model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage4.1/global_rep/global_rep.1/Add_1
+/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/ReduceMean
+/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/ReduceMean_1
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Sub), PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Mul))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Sub), PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Mul))
+__myl_SubMul_myl376_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/ReduceMean_2
+/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/ReduceMean_2
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Sqrt), /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Constant_1_output_0 + ONNXTRT_Broadcast_613 + /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Add), PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Sub_1), PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Div)))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Sqrt), /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Constant_1_output_0 + ONNXTRT_Broadcast_613 + /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Add), PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Sub_1), PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Div)))
+Reformatting CopyNode for Input Tensor 2 to PWN(PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Sqrt), /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Constant_1_output_0 + ONNXTRT_Broadcast_613 + /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Add), PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Sub_1), PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Div)))
+__myl_SqrtAddSubDiv_myl382_0
+Reformatting CopyNode for Input Tensor 0 to onnx::Mul_2277 + /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Mul_1 + onnx::Add_2276 + /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Add_1
+onnx::Mul_2277 + /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Mul_1 + onnx::Add_2276 + /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Add_1
+/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+Reformatting CopyNode for Output Tensor 0 to /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/Split
+/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/Softmax
+Reformatting CopyNode for Input Tensor 1 to PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/Mul)
+__myl_Mul_myl390_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/ReduceSum
+/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/ReduceSum
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/Relu), PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/Expand + /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/Mul_1))
+__myl_MaxMul_myl394_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage4.1/global_rep/global_rep.2/Add
+/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage4.1/global_rep/global_rep.2/Add
+/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/ReduceMean
+/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_1
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Sub), PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Mul))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Sub), PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Mul))
+__myl_SubMul_myl401_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Sqrt), /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Constant_1_output_0 + ONNXTRT_Broadcast_658 + /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Add), PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Sub_1), PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Div)))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Sqrt), /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Constant_1_output_0 + ONNXTRT_Broadcast_658 + /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Add), PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Sub_1), PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Div)))
+Reformatting CopyNode for Input Tensor 2 to PWN(PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Sqrt), /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Constant_1_output_0 + ONNXTRT_Broadcast_658 + /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Add), PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Sub_1), PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Div)))
+__myl_SqrtAddSubDiv_myl407_0
+Reformatting CopyNode for Input Tensor 0 to onnx::Mul_2279 + /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2278 + /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Add_1
+onnx::Mul_2279 + /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2278 + /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Add_1
+/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.1/Conv
+Reformatting CopyNode for Input Tensor 0 to PWN(/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.2/LeakyRelu)
+__myl_MoveMulLtSele_myl412_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage4.1/global_rep/global_rep.2/Add_1
+/model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage4.1/global_rep/global_rep.2/Add_1
+/model/encoder/stage4.1/global_rep/global_rep.3/ReduceMean
+/model/encoder/stage4.1/global_rep/global_rep.3/ReduceMean_1
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.3/Sub), PWN(/model/encoder/stage4.1/global_rep/global_rep.3/Mul))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.3/Sub), PWN(/model/encoder/stage4.1/global_rep/global_rep.3/Mul))
+__myl_SubMul_myl419_0
+Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage4.1/global_rep/global_rep.3/ReduceMean_2
+/model/encoder/stage4.1/global_rep/global_rep.3/ReduceMean_2
+Reformatting CopyNode for Input Tensor 0 to PWN(PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.3/Sqrt), /model/encoder/stage4.1/global_rep/global_rep.3/Constant_1_output_0 + ONNXTRT_Broadcast_662 + /model/encoder/stage4.1/global_rep/global_rep.3/Add), PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.3/Sub_1), PWN(/model/encoder/stage4.1/global_rep/global_rep.3/Div)))
+Reformatting CopyNode for Input Tensor 1 to PWN(PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.3/Sqrt), /model/encoder/stage4.1/global_rep/global_rep.3/Constant_1_output_0 + ONNXTRT_Broadcast_662 + /model/encoder/stage4.1/global_rep/global_rep.3/Add), PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.3/Sub_1), PWN(/model/encoder/stage4.1/global_rep/global_rep.3/Div)))
+Reformatting CopyNode for Input Tensor 2 to PWN(PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.3/Sqrt), /model/encoder/stage4.1/global_rep/global_rep.3/Constant_1_output_0 + ONNXTRT_Broadcast_662 + /model/encoder/stage4.1/global_rep/global_rep.3/Add), PWN(PWN(/model/encoder/stage4.1/global_rep/global_rep.3/Sub_1), PWN(/model/encoder/stage4.1/global_rep/global_rep.3/Div)))
+__myl_SqrtAddSubDiv_myl425_0
+Reformatting CopyNode for Input Tensor 0 to onnx::Mul_2281 + /model/encoder/stage4.1/global_rep/global_rep.3/Mul_1 + onnx::Add_2280 + /model/encoder/stage4.1/global_rep/global_rep.3/Add_1
+onnx::Mul_2281 + /model/encoder/stage4.1/global_rep/global_rep.3/Mul_1 + onnx::Add_2280 + /model/encoder/stage4.1/global_rep/global_rep.3/Add_1
+/model/encoder/stage4.1/Reshape_2 + /model/encoder/stage4.1/Reshape_3 + /model/encoder/stage4.1/Transpose_1
+/model/encoder/stage4.1/Reshape_4
+/model/encoder/stage4.1/conv_proj/conv_proj.0/Conv
+/model/decoder/bottomup_conv.0/bottomup_conv.0.0/ConvTranspose
+__myl_Move_myl432_0
+__myl_Mean_myl432_1
+__myl_SubMulMoveMeanAddSqrtDivMulMulAddDivErfAddMulMul_myl432_2
+/model/decoder/bottomup_conv.1/bottomup_conv.1.0/ConvTranspose
+__myl_Move_myl434_0
+__myl_Mean_myl434_1
+__myl_SubMulMoveMeanAddSqrtDivMulMulAddDivErfAddMulMul_myl434_2
+/model/decoder/bottomup_conv.2/bottomup_conv.2.0/ConvTranspose
+__myl_Move_myl436_0
+__myl_Mean_myl436_1
+__myl_SubMulMoveMean_myl436_2
+__myl_AddSqrtDivMulMulAddDivErfAddMulMul_myl436_3
+/model/decoder/conv_proj.1/conv_proj.1.0/Conv
+/model/decoder/conv_proj.2/conv_proj.2.0/Conv
+/model/decoder/conv_proj.3/conv_proj.3.0/Conv
+__myl_Move_myl440_0
+__myl_Mean_myl440_1
+__myl_SubMulMoveMean_myl440_2
+__myl_AddSqrtDivMulMulAdd_myl440_3
+__myl_Move_myl440_4
+__myl_Mean_myl440_5
+__myl_SubMulMoveMean_myl440_6
+__mye310_myl440_7
+__mye312_myl440_8
+__myl_AddSqrtDivMulMulAdd_myl440_9
+__myl_Move_myl440_10
+__myl_Mean_myl440_11
+__myl_SubMulMoveMean_myl440_12
+__mye314_myl440_13
+__mye316_myl440_14
+__myl_AddSqrtDivMulMulAdd_myl440_15
+exit^bb^signal^1_myl440_16
+exit^bb^wait^1_myl440_17
+exit^bb^signal^2_myl440_18
+exit^bb^wait^2_myl440_19
+/model/teacher/feature_extractor/conv1/Conv + /model/teacher/feature_extractor/act1/Relu
+/model/teacher/feature_extractor/maxpool/MaxPool
+/model/teacher/feature_extractor/layer1/layer1.0/conv1/Conv + /model/teacher/feature_extractor/layer1/layer1.0/act1/Relu
+/model/teacher/feature_extractor/layer1/layer1.0/conv2/Conv + /model/teacher/feature_extractor/layer1/layer1.0/Add + /model/teacher/feature_extractor/layer1/layer1.0/act2/Relu
+/model/teacher/feature_extractor/layer1/layer1.1/conv1/Conv + /model/teacher/feature_extractor/layer1/layer1.1/act1/Relu
+/model/teacher/feature_extractor/layer1/layer1.1/conv2/Conv + /model/teacher/feature_extractor/layer1/layer1.1/Add + /model/teacher/feature_extractor/layer1/layer1.1/act2/Relu
+/model/teacher/feature_extractor/layer1/layer1.2/conv1/Conv + /model/teacher/feature_extractor/layer1/layer1.2/act1/Relu
+/model/teacher/feature_extractor/layer1/layer1.2/conv2/Conv + /model/teacher/feature_extractor/layer1/layer1.2/Add + /model/teacher/feature_extractor/layer1/layer1.2/act2/Relu
+/model/teacher/feature_extractor/layer2/layer2.0/conv1/Conv + /model/teacher/feature_extractor/layer2/layer2.0/act1/Relu
+/model/teacher/feature_extractor/layer2/layer2.0/conv2/Conv
+/model/teacher/feature_extractor/layer2/layer2.0/downsample/downsample.0/Conv + /model/teacher/feature_extractor/layer2/layer2.0/Add + /model/teacher/feature_extractor/layer2/layer2.0/act2/Relu
+/model/teacher/feature_extractor/layer2/layer2.1/conv1/Conv + /model/teacher/feature_extractor/layer2/layer2.1/act1/Relu
+/model/teacher/feature_extractor/layer2/layer2.1/conv2/Conv + /model/teacher/feature_extractor/layer2/layer2.1/Add + /model/teacher/feature_extractor/layer2/layer2.1/act2/Relu
+/model/teacher/feature_extractor/layer2/layer2.2/conv1/Conv + /model/teacher/feature_extractor/layer2/layer2.2/act1/Relu
+/model/teacher/feature_extractor/layer2/layer2.2/conv2/Conv + /model/teacher/feature_extractor/layer2/layer2.2/Add + /model/teacher/feature_extractor/layer2/layer2.2/act2/Relu
+/model/teacher/feature_extractor/layer2/layer2.3/conv1/Conv + /model/teacher/feature_extractor/layer2/layer2.3/act1/Relu
+/model/teacher/feature_extractor/layer2/layer2.3/conv2/Conv + /model/teacher/feature_extractor/layer2/layer2.3/Add + /model/teacher/feature_extractor/layer2/layer2.3/act2/Relu
+/model/teacher/feature_extractor/layer3/layer3.0/conv1/Conv + /model/teacher/feature_extractor/layer3/layer3.0/act1/Relu
+/model/teacher/feature_extractor/layer3/layer3.0/conv2/Conv
+/model/teacher/feature_extractor/layer3/layer3.0/downsample/downsample.0/Conv + /model/teacher/feature_extractor/layer3/layer3.0/Add + /model/teacher/feature_extractor/layer3/layer3.0/act2/Relu
+/model/teacher/feature_extractor/layer3/layer3.1/conv1/Conv + /model/teacher/feature_extractor/layer3/layer3.1/act1/Relu
+/model/teacher/feature_extractor/layer3/layer3.1/conv2/Conv + /model/teacher/feature_extractor/layer3/layer3.1/Add + /model/teacher/feature_extractor/layer3/layer3.1/act2/Relu
+/model/teacher/feature_extractor/layer3/layer3.2/conv1/Conv + /model/teacher/feature_extractor/layer3/layer3.2/act1/Relu
+/model/teacher/feature_extractor/layer3/layer3.2/conv2/Conv + /model/teacher/feature_extractor/layer3/layer3.2/Add + /model/teacher/feature_extractor/layer3/layer3.2/act2/Relu
+/model/teacher/feature_extractor/layer3/layer3.3/conv1/Conv + /model/teacher/feature_extractor/layer3/layer3.3/act1/Relu
+/model/teacher/feature_extractor/layer3/layer3.3/conv2/Conv + /model/teacher/feature_extractor/layer3/layer3.3/Add + /model/teacher/feature_extractor/layer3/layer3.3/act2/Relu
+/model/teacher/feature_extractor/layer3/layer3.4/conv1/Conv + /model/teacher/feature_extractor/layer3/layer3.4/act1/Relu
+/model/teacher/feature_extractor/layer3/layer3.4/conv2/Conv + /model/teacher/feature_extractor/layer3/layer3.4/Add + /model/teacher/feature_extractor/layer3/layer3.4/act2/Relu
+Reformatting CopyNode for Output Tensor 0 to /model/teacher/feature_extractor/layer3/layer3.4/conv2/Conv + /model/teacher/feature_extractor/layer3/layer3.4/Add + /model/teacher/feature_extractor/layer3/layer3.4/act2/Relu
+Reformatting CopyNode for Input Tensor 0 to /model/teacher/feature_extractor/layer3/layer3.5/conv1/Conv + /model/teacher/feature_extractor/layer3/layer3.5/act1/Relu
+/model/teacher/feature_extractor/layer3/layer3.5/conv1/Conv + /model/teacher/feature_extractor/layer3/layer3.5/act1/Relu
+/model/teacher/feature_extractor/layer3/layer3.5/conv2/Conv
+/model/decoder/conv_proj.1/conv_proj.1.1/Conv
+/model/decoder/conv_proj.2/conv_proj.2.1/Conv
+/model/decoder/conv_proj.3/conv_proj.3.1/Conv
+Reformatting CopyNode for Input Tensor 2 to {ForeignNode[/model/decoder/conv_proj.1/conv_proj.1.1/norm/ReduceMean.../model/Unsqueeze]}
+Reformatting CopyNode for Input Tensor 4 to {ForeignNode[/model/decoder/conv_proj.1/conv_proj.1.1/norm/ReduceMean.../model/Unsqueeze]}
+Reformatting CopyNode for Input Tensor 6 to {ForeignNode[/model/decoder/conv_proj.1/conv_proj.1.1/norm/ReduceMean.../model/Unsqueeze]}
+__myl_Move_myl479_0
+__myl_Mean_myl479_1
+__myl_SubMulMoveMean_myl479_2
+__myl_AddSqrtDivMulMulMoveAddMulSumAddReluMulSumMulSum_myl479_3
+__myl_ReshReshMulSqrtReshMaxDivSub_myl479_4
+__myl_Move_myl479_5
+__myl_Mean_myl479_6
+__myl_SubMulMoveMean_myl479_7
+__mye2889_myl479_8
+__mye2891_myl479_9
+__myl_MoveAddSqrtDivMulMulMoveAddMulSumMulSumMulMoveSum_myl479_10
+__myl_ReshReshReshMulSqrtMaxDivSub_myl479_11
+__myl_Move_myl479_12
+__myl_Mean_myl479_13
+__myl_SubMulMoveMean_myl479_14
+__mye2893_myl479_15
+__mye2895_myl479_16
+__myl_MoveAddSqrtDivMulMulMoveAddMulSumMulSumMulMoveSum_myl479_17
+__myl_ReshReshReshMulSqrtMaxDivSub_myl479_18
+exit^bb^signal^1_myl479_19
+exit^bb^wait^1_myl479_20
+exit^bb^signal^2_myl479_21
+exit^bb^wait^2_myl479_22
+/model/Resize_2
+/model/Resize_1
+/model/Resize
+/model/Resize_2_output_0_InputLayer
+/model/Squeeze_2
+/model/If_2_OutputLayer
+/model/Resize_1_output_0_InputLayer
+/model/Squeeze_1
+/model/If_1_OutputLayer
+/model/Resize_output_0_InputLayer
+/model/Squeeze
+/model/If_OutputLayer
+__myl_AddAddAdd_myl492_0
+/model/Unsqueeze_9
+/model/Pad_944
+Reformatting CopyNode for Input Tensor 0 to /model/Conv
+/model/Conv
+Reformatting CopyNode for Input Tensor 0 to {ForeignNode[/post_processor/Constant_6_output_0 + ONNXTRT_Broadcast_969.../post_processor/Greater]}
+__myl_Move_myl498_0
+__myl_ReshReshAddDivAddMaxMinGtrMaxr_myl498_1
+__myl_ReshAddMulAddMaxMinGtr_myl498_2
+
+I/O Tensors:
+ Name: input, IOMode: Input, DataType: Float, Dimensions: [1,3,672,672], Location: Device, IsShapeInferenceIO: false, ProfileInfo: [ { MinShape: [1,3,672,672], OptShape: [1,3,672,672], MaxShape: [1,3,672,672], Format: Row major linear FP32 format (kLINEAR) }]
+ Name: pred_score, IOMode: Output, DataType: Float, Dimensions: [1], Location: Device, IsShapeInferenceIO: false, ProfileInfo: [ { Format: Row major linear FP32 format (kLINEAR) }]
+ Name: pred_label, IOMode: Output, DataType: Bool, Dimensions: [1], Location: Device, IsShapeInferenceIO: false, ProfileInfo: [ { Format: Row major linear BOOL format (kLINEAR) }]
+ Name: anomaly_map, IOMode: Output, DataType: Float, Dimensions: [1,672,672], Location: Device, IsShapeInferenceIO: false, ProfileInfo: [ { Format: Row major linear FP32 format (kLINEAR) }]
+ Name: pred_mask, IOMode: Output, DataType: Bool, Dimensions: [1,672,672], Location: Device, IsShapeInferenceIO: false, ProfileInfo: [ { Format: Row major linear BOOL format (kLINEAR) }]
+
+Engine Metadata:
+ Multi-Device: Disabled
+Starting inference
+Capturing CUDA graph for the current execution context
+Successfully captured CUDA graph for the current execution context. When profiling with Nsight Systems, add "--cuda-graph-trace=node" to the nsys command to see per-kernel execution times.
+Warmup completed 3 queries over 200 ms
+Timing trace has 101 queries over 3.06383 s
+
+=== Trace details ===
+Trace averages of 10 runs:
+Average on 10 runs - GPU latency: 30.5774 ms - Host latency: 30.5774 ms (enqueue 0.116283 ms)
+Average on 10 runs - GPU latency: 30.0955 ms - Host latency: 30.0955 ms (enqueue 0.0966187 ms)
+Average on 10 runs - GPU latency: 30.2991 ms - Host latency: 30.2991 ms (enqueue 0.122351 ms)
+Average on 10 runs - GPU latency: 30.2475 ms - Host latency: 30.2475 ms (enqueue 0.0907715 ms)
+Average on 10 runs - GPU latency: 30.1364 ms - Host latency: 30.1364 ms (enqueue 0.0973511 ms)
+Average on 10 runs - GPU latency: 30.0001 ms - Host latency: 30.0001 ms (enqueue 0.0991455 ms)
+Average on 10 runs - GPU latency: 30.272 ms - Host latency: 30.272 ms (enqueue 0.0927002 ms)
+Average on 10 runs - GPU latency: 30.4841 ms - Host latency: 30.4841 ms (enqueue 0.0865479 ms)
+Average on 10 runs - GPU latency: 30.6577 ms - Host latency: 30.6577 ms (enqueue 0.0878906 ms)
+Average on 10 runs - GPU latency: 30.507 ms - Host latency: 30.507 ms (enqueue 0.0914551 ms)
+
+=== Performance summary ===
+Throughput: 32.9652 qps
+Latency: min = 29.1686 ms, max = 32.4649 ms, mean = 30.3333 ms, median = 30.2366 ms, percentile(90%) = 31.2874 ms, percentile(95%) = 31.3479 ms, percentile(99%) = 32.4444 ms
+Enqueue Time: min = 0.060791 ms, max = 0.184265 ms, mean = 0.0978845 ms, median = 0.0950012 ms, percentile(90%) = 0.125488 ms, percentile(95%) = 0.140259 ms, percentile(99%) = 0.156616 ms
+H2D Latency: min = 0 ms, max = 0 ms, mean = 0 ms, median = 0 ms, percentile(90%) = 0 ms, percentile(95%) = 0 ms, percentile(99%) = 0 ms
+GPU Compute Time: min = 29.1686 ms, max = 32.4649 ms, mean = 30.3333 ms, median = 30.2366 ms, percentile(90%) = 31.2874 ms, percentile(95%) = 31.3479 ms, percentile(99%) = 32.4444 ms
+D2H Latency: min = 0 ms, max = 0 ms, mean = 0 ms, median = 0 ms, percentile(90%) = 0 ms, percentile(95%) = 0 ms, percentile(99%) = 0 ms
+Total Host Walltime: 3.06383 s
+Total GPU Compute Time: 3.06366 s
+Explanations of the performance metrics are printed in the verbose logs.
+
+&&&& PASSED TensorRT.trtexec [TensorRT v110100] [b106] # C:\deps\TensorRT-11.1.0.106\bin\trtexec.exe --loadEngine=limr_print_672.fp16.672x672.onnx-6d2bcc2387623278.engine --dumpLayerInfo

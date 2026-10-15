@@ -1,0 +1,11 @@
+H:\trans\lmr_infer_dll\build\Release\limr_aux_bench.exe --mode engine --engine h:\trans\limr_print_672.fp16.672x672.onnx-6d2bcc2387623278.engine --id fp32_prod --input-bytes H:\trans\lmr_infer_dll\run_aux\in\engine_672.f32 --size 672 --iters 300 --warmup 100 --rounds 3 --csv H:\trans\lmr_infer_dll\reports\trt_precision_profiling\out\precision_benchmark.csv
+
+引擎 h:\trans\limr_print_672.fp16.672x672.onnx-6d2bcc2387623278.engine
+  请求 maxAuxStreams=-1, 实际 aux streams=2
+  TRT 声明设备显存需求: 260.13 MiB
+  观测到的显存差(反序列化+缓冲): 404.00 MiB
+  纯引擎前向 (900 次): mean 31.322 ms  p50 31.071 ms  p95 32.888 ms  std 0.768 ms
+    round 1: mean 31.327  p50 31.021  p95 32.927  std 0.811
+    round 2: mean 31.236  p50 31.056  p95 32.663  std 0.674
+    round 3: mean 31.405  p50 31.128  p95 32.943  std 0.804
+

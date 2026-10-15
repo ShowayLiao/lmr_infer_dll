@@ -1,0 +1,21 @@
+==== limr_aux_builder ====
+ONNX        : reports/trt_precision_profiling/exp_onnx/limr_print_672.fp16_notail.onnx
+ONNX SHA256 : b86cc8e4a9935d8a04f770c6fe5bb70008ca7c8b2edfd9aa7cf24d48512828a3
+输入边长     : 672x672
+精度         : FP16
+GPU         : NVIDIA GeForce RTX 3060 (sm_86, 12287 MiB, 8.6 driver API)
+CUDA        : runtime 12040, driver 13030
+TensorRT    : 11.1.0.106
+输出目录     : H:\trans\lmr_infer_dll\reports\trt_precision_profiling\engines
+
+---- P: maxAuxStreams=(不设置，用 TRT 默认启发式) ----
+[TensorRT] ModelImporter.cpp:140: While parsing node number 1194 [If -> "/model/If_output_cast_0"]:
+[TensorRT] ModelImporter.cpp:141: --- Begin node ---
+Node name: /model/If
+[TensorRT] ModelImporter.cpp:142: --- End node ---
+[TensorRT] ModelImporter.cpp:151: ERROR: ModelImporter.cpp:373 In function parseNode:
+[5] Assertion failed: (ctx->tensors().count(inputName)): Node input was not registered.
+Failed to build engine file: Failed to parse ONNX file: reports/trt_precision_profiling/exp_onnx/limr_print_672.fp16_notail.onnx
+构建失败: A-1
+
+完成，但有 1 组失败

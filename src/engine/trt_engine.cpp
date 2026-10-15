@@ -231,7 +231,8 @@ bool TrtEngine::loadFromPlan(const std::string& planPath) {
 std::unique_ptr<nvinfer1::IHostMemory>
 TrtEngine::buildSerializedNetwork(const std::string& onnxPath, Precision precision,
                                   int dynamic_input_height, int dynamic_input_width,
-                                  int maxAuxStreams, Logger& logger) {
+                                  int maxAuxStreams, Logger& logger,
+                                  ProfilingVerbosity profiling_verbosity) {
     auto builder = std::unique_ptr<nvinfer1::IBuilder>(nvinfer1::createInferBuilder(logger));
     if (!builder) {
         throw std::runtime_error("Failed to create builder");
@@ -288,6 +289,18 @@ TrtEngine::buildSerializedNetwork(const std::string& onnxPath, Precision precisi
             throw std::runtime_error("Failed to set maxAuxStreams=" + std::to_string(maxAuxStreams));
         }
         std::cout << "[INFO] Builder maxAuxStreams set to " << maxAuxStreams << std::endl;
+    }
+
+    // 20261015 精度审计：ProfilingVerbosity 是构建期元数据，只有 kDETAILED 的引擎
+    // 才能从 IEngineInspector 读出逐层的 dtype 与 tactic。它不改变算子、精度或调度，
+    // 只多存一份诊断信息。Unset 时完全不碰该字段，与生产引擎的构建路径一致。
+    if (profiling_verbosity != ProfilingVerbosity::Unset) {
+        config->setProfilingVerbosity(
+            static_cast<nvinfer1::ProfilingVerbosity>(profiling_verbosity));
+        std::cout << "[INFO] Builder profilingVerbosity set to "
+                  << (profiling_verbosity == ProfilingVerbosity::Detailed ? "kDETAILED"
+                                                                           : "kLAYER_NAMES_ONLY")
+                  << std::endl;
     }
 
     auto profile = builder->createOptimizationProfile();
@@ -749,7 +762,8 @@ bool TrtEngine::buildEngineFile(const std::string& onnxPath,
                                 int dynamic_input_height,
                                 int dynamic_input_width,
                                 int maxAuxStreams,
-                                BuildStats* stats) {
+                                BuildStats* stats,
+                                ProfilingVerbosity profiling_verbosity) {
     // 只建引擎文件，不改动本对象的加载状态：BuildStats 里的 actual_aux_streams
     // 来自一次独立的临时反序列化，用来验证“构建时的请求”是否真的落到了引擎上。
     try {
@@ -759,7 +773,8 @@ bool TrtEngine::buildEngineFile(const std::string& onnxPath,
 
         const auto buildStart = std::chrono::steady_clock::now();
         std::unique_ptr<nvinfer1::IHostMemory> plan = buildSerializedNetwork(
-            onnxPath, precision, dynamic_input_height, dynamic_input_width, maxAuxStreams, logger_);
+            onnxPath, precision, dynamic_input_height, dynamic_input_width, maxAuxStreams, logger_,
+            profiling_verbosity);
         const double buildSeconds =
             std::chrono::duration<double>(std::chrono::steady_clock::now() - buildStart).count();
         if (!plan) {

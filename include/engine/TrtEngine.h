@@ -71,6 +71,16 @@ public:
         double build_seconds = 0.0;          // 构建耗时（含解析与 tactic 选择）
     };
 
+    // 20261015 精度审计：ProfilingVerbosity 必须在**构建期**写入引擎，事后无法补。
+    // 生产引擎是 kLAYER_NAMES_ONLY，只有层名、没有 dtype/tactic，所以精度审计必须
+    // 从同一份 ONNX 另建 kDETAILED 的分析引擎（不改动任何其它构建参数）。
+    // 传 -1 表示不设置（保持生产引擎的构建行为）。
+    enum class ProfilingVerbosity {
+        Unset = -1,
+        LayerNamesOnly = static_cast<int>(nvinfer1::ProfilingVerbosity::kLAYER_NAMES_ONLY),
+        Detailed = static_cast<int>(nvinfer1::ProfilingVerbosity::kDETAILED),
+    };
+
     // maxAuxStreams < 0 表示不改动 TensorRT 的默认启发式；>= 0 时对应
     // IBuilderConfig::setMaxAuxStreams()。失败返回 false 并打印诊断。
     bool buildEngineFile(const std::string& onnxPath,
@@ -79,7 +89,8 @@ public:
                          int dynamic_input_height,
                          int dynamic_input_width,
                          int maxAuxStreams = -1,
-                         BuildStats* stats = nullptr);
+                         BuildStats* stats = nullptr,
+                         ProfilingVerbosity profiling_verbosity = ProfilingVerbosity::Unset);
 
     // 引擎实际使用的辅助流数量（<= 构建时的 maxAuxStreams）。未加载引擎时返回 -1。
     int getNbAuxStreams() const;
@@ -112,7 +123,8 @@ private:
     static std::unique_ptr<nvinfer1::IHostMemory>
     buildSerializedNetwork(const std::string& onnxPath, Precision precision,
                            int dynamic_input_height, int dynamic_input_width,
-                           int maxAuxStreams, Logger& logger);
+                           int maxAuxStreams, Logger& logger,
+                           ProfilingVerbosity profiling_verbosity = ProfilingVerbosity::Unset);
     bool saveEngine(const std::string& enginePath, const void* data, size_t size);
     std::vector<char> readBinaryFile(const std::string& path);
     bool allocateBuffers(int maxBatchSize);

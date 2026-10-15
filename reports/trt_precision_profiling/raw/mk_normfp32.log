@@ -1,0 +1,146 @@
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 9.99999993922529e-09 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 1.1194872806541412e-09 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 5.840520067579291e-09 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -1.0108149872678496e-08 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -2.2688473322318714e-09 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 1.0474590084186275e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 3.301404228236489e-19 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -4.570367271799428e-19 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 8.730141733067081e-21 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -9.08981908889203e-21 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 4.419256072196731e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -1.7926641504573126e-08 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 2.8459234968636338e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -1.4190847608119839e-08 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 3.624608169161547e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -6.568574129062199e-09 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -9.247063115225274e-10 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 1.3652107000439173e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -9.695933833597792e-09 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 4.734270575568189e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -2.4618338478887836e-09 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 6.038890276727216e-09 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 3.271795989689963e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -7.045416694495543e-09 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 2.6454030077616153e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 1.1640873154306064e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -5.566648031418708e-09 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -3.041429508243709e-08 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 3.6293617000637823e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 2.0205634498893232e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -2.391699949200188e-09 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 4.201269021564258e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -5.726033691644261e-08 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 1.879483058075948e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -2.7699021742932928e-08 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 1.3108699015162983e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -4.113616558498734e-09 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 4.499196393226157e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -2.8083297465286705e-08 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 1.5555785992660276e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 2.1562149399301234e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -3.327436814970497e-08 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -4.2173438075110425e-09 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 3.39189440978771e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -7.304034266297776e-09 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 2.5825078964203385e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 1.0131815386671406e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -3.7094489702127476e-09 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 1.348194333949948e-10 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 1.4056722452693293e-09 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -2.1438699704390274e-09 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 1.234182978038234e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -1.1854627501861614e-08 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 3.1474538531028884e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 3.90603327460326e-09 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -1.4436412065776949e-08 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 1.140059158188933e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:52: UserWarning: the float32 number 4.1403186656907565e-08 will be truncated to 6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -1.588782794215149e-08 will be truncated to -6e-08
+  warnings.warn(
+C:\Users\PC\AppData\Roaming\Python\Python312\site-packages\onnxconverter_common\float16.py:70: UserWarning: the float32 number -1.4356435151796632e-08 will be truncated to -6e-08
+  warnings.warn(
+
+===== 672 =====
+  [原始] 节点 1241, 权重 dtype {'FLOAT': 258}, Cast 16
+  [fp16_normfp32] 节点 1547, 权重 dtype {'FLOAT16': 138, 'FLOAT': 120}, Cast 322
+       IO 边界: input  fp32 输入 -> fp16 内部
+       IO 边界: pred_score  fp16 内部 -> fp32 输出
+       IO 边界: anomaly_map  fp16 内部 -> fp32 输出
+   [fp16_normfp32] 权重校验: 258 个初始化器
+      正常值域最大相对误差 4.880e-04 (fp16 eps=4.883e-04) OK（仅精度损失）  最差项=onnx::Conv_2054
+      全局最大绝对误差   7.312e-02  最差项=onnx::Conv_2135
+      落入 fp16 次正规区间的元素 96526 个（相对误差天然偏大，不计入判据）
+    -> H:\trans\lmr_infer_dll\reports\trt_precision_profiling\exp_onnx\limr_print_672.fp16_normfp32.onnx  (65.3 MB)
+    onnx.checker: OK
+
+===== 1120 =====
+  [原始] 节点 1241, 权重 dtype {'FLOAT': 259}, Cast 16
+  [fp16_normfp32] 节点 1547, 权重 dtype {'FLOAT16': 139, 'FLOAT': 120}, Cast 322
+       IO 边界: input  fp32 输入 -> fp16 内部
+       IO 边界: pred_score  fp16 内部 -> fp32 输出
+       IO 边界: anomaly_map  fp16 内部 -> fp32 输出
+   [fp16_normfp32] 权重校验: 259 个初始化器
+      正常值域最大相对误差 4.880e-04 (fp16 eps=4.883e-04) OK（仅精度损失）  最差项=onnx::Conv_2054
+      全局最大绝对误差   5.215e-02  最差项=onnx::Conv_2135
+      落入 fp16 次正规区间的元素 103081 个（相对误差天然偏大，不计入判据）
+    -> H:\trans\lmr_infer_dll\reports\trt_precision_profiling\exp_onnx\limr_aebad_1120.fp16_normfp32.onnx  (65.3 MB)
+    onnx.checker: OK

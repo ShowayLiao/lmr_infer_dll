@@ -1,0 +1,482 @@
+&&&& RUNNING TensorRT.trtexec [TensorRT v110100] [b106] # C:\deps\TensorRT-11.1.0.106\bin\trtexec.exe --loadEngine=limr_print_672.fp16.672x672.onnx-6d2bcc2387623278.engine --dumpProfile --separateProfileRun --iterations=100 --warmUp=50 --duration=0 --useCudaGraph=disable
+[10/15/2026-15:26:37] [W] --useCudaGraph is deprecated. CUDA graph is now enabled by default. Use --noCudaGraph to disable CUDA graph.
+[10/15/2026-15:26:37] [W] --separateProfileRun is deprecated. Separate profile run is now always enabled. This flag will be removed in a future release.
+[10/15/2026-15:26:37] [I] === Model Options ===
+[10/15/2026-15:26:37] [I] Format: *
+[10/15/2026-15:26:37] [I] Model: 
+[10/15/2026-15:26:37] [I] Output:
+[10/15/2026-15:26:37] [I] 
+[10/15/2026-15:26:37] [I] === System Options ===
+[10/15/2026-15:26:37] [I] Device: 0
+[10/15/2026-15:26:37] [I] DLACore: 
+[10/15/2026-15:26:37] [I] Loaded static plugins:
+[10/15/2026-15:26:37] [I] setPluginsToSerialize:
+[10/15/2026-15:26:37] [I] dynamicPlugins:
+[10/15/2026-15:26:37] [I] ignoreParsedPluginLibs: 0
+[10/15/2026-15:26:37] [I] 
+[10/15/2026-15:26:37] [I] === Inference Options ===
+[10/15/2026-15:26:37] [I] Batch: Explicit
+[10/15/2026-15:26:37] [I] Input inference shapes: model
+[10/15/2026-15:26:37] [I] Iterations: 100
+[10/15/2026-15:26:37] [I] Duration: 0s (+ 50ms warm up)
+[10/15/2026-15:26:37] [I] Sleep time: 0ms
+[10/15/2026-15:26:37] [I] Idle time: 0ms
+[10/15/2026-15:26:37] [I] Inference Streams: 1
+[10/15/2026-15:26:37] [I] ExposeDMA: Disabled
+[10/15/2026-15:26:37] [I] Data transfers: Disabled
+[10/15/2026-15:26:37] [I] Spin-wait: Enabled
+[10/15/2026-15:26:37] [I] Multithreading: Disabled
+[10/15/2026-15:26:37] [I] CUDA Graph: Enabled
+[10/15/2026-15:26:37] [I] Time Deserialize: Disabled
+[10/15/2026-15:26:37] [I] Time Refit: Disabled
+[10/15/2026-15:26:37] [I] NVTX verbosity: 0
+[10/15/2026-15:26:37] [I] Persistent Cache Ratio: 0
+[10/15/2026-15:26:37] [I] Optimization Profile Index: 0
+[10/15/2026-15:26:37] [I] Weight Streaming Budget: 100.000000%
+[10/15/2026-15:26:37] [I] Accuracy Algorithm: L0
+[10/15/2026-15:26:37] [I] Absolute Tolerance (atol): 1e-05
+[10/15/2026-15:26:37] [I] Relative Tolerance (rtol): 1e-05
+[10/15/2026-15:26:37] [I] Inputs:
+[10/15/2026-15:26:37] [I] Debug Tensor Save Destinations:
+[10/15/2026-15:26:37] [I] Dump All Debug Tensor in Formats: 
+[10/15/2026-15:26:37] [I] === Reporting Options ===
+[10/15/2026-15:26:37] [I] Verbose: Disabled
+[10/15/2026-15:26:37] [I] Averages: 10 inferences
+[10/15/2026-15:26:37] [I] Percentiles: 90,95,99
+[10/15/2026-15:26:37] [I] Dump refittable layers:Disabled
+[10/15/2026-15:26:37] [I] Dump output: Disabled
+[10/15/2026-15:26:37] [I] Profile: Enabled
+[10/15/2026-15:26:37] [I] Export timing to JSON file: 
+[10/15/2026-15:26:37] [I] Export output to JSON file: 
+[10/15/2026-15:26:37] [I] Export profile to JSON file: 
+[10/15/2026-15:26:37] [I] 
+[10/15/2026-15:26:37] [I] === Device Information ===
+[10/15/2026-15:26:37] [I] Available Devices: 
+[10/15/2026-15:26:37] [I]   Device 0: "NVIDIA GeForce RTX 3060" UUID: GPU-47a69aea-79aa-4b5e-c567-31a65f2a2735
+[10/15/2026-15:26:37] [I] Selected Device: NVIDIA GeForce RTX 3060
+[10/15/2026-15:26:37] [I] Selected Device ID: 0
+[10/15/2026-15:26:37] [I] Selected Device UUID: GPU-47a69aea-79aa-4b5e-c567-31a65f2a2735
+[10/15/2026-15:26:37] [I] Compute Capability: 8.6
+[10/15/2026-15:26:37] [I] SMs: 28
+[10/15/2026-15:26:37] [I] Device Global Memory: 12287 MiB
+[10/15/2026-15:26:37] [I] Shared Memory per SM: 100 KiB
+[10/15/2026-15:26:37] [I] Memory Bus Width: 192 bits (ECC disabled)
+[10/15/2026-15:26:37] [I] Application Compute Clock Rate: 1.777 GHz
+[10/15/2026-15:26:37] [I] Application Memory Clock Rate: 7.501 GHz
+[10/15/2026-15:26:37] [I] 
+[10/15/2026-15:26:37] [I] Note: The application clock rates do not reflect the actual clock rates that the GPU is currently running at.
+[10/15/2026-15:26:37] [I] 
+[10/15/2026-15:26:37] [I] TensorRT version: 11.1.0
+[10/15/2026-15:26:37] [I] Loading standard plugins
+[10/15/2026-15:26:38] [I] Engine deserialized in 0.147812 sec.
+[10/15/2026-15:26:38] [I] [TRT] [MS] Running engine with multi stream info
+[10/15/2026-15:26:38] [I] [TRT] [MS] Number of aux streams is 2
+[10/15/2026-15:26:38] [I] [TRT] [MS] Number of total worker streams is 3
+[10/15/2026-15:26:38] [I] [TRT] [MS] The main stream provided by execute/enqueue calls is the first worker stream
+[10/15/2026-15:26:38] [I] [TRT] [MemUsageChange] TensorRT-managed allocation in IExecutionContext creation: CPU +0, GPU +260, now: CPU 0, GPU 358 (MiB)
+[10/15/2026-15:26:38] [I] Setting persistentCacheLimit to 0 bytes.
+[10/15/2026-15:26:38] [I] Created execution context with device memory size: 260.128 MiB
+[10/15/2026-15:26:38] [I] Using random values for input input
+[10/15/2026-15:26:38] [I] Input binding for input with dimensions 1x3x672x672 and type fp32 is created.
+[10/15/2026-15:26:38] [I] Output binding for pred_score with dimensions 1 and type fp32 is created.
+[10/15/2026-15:26:38] [I] Output binding for pred_label with dimensions 1 and type bool is created.
+[10/15/2026-15:26:38] [I] Output binding for anomaly_map with dimensions 1x672x672 and type fp32 is created.
+[10/15/2026-15:26:38] [I] Output binding for pred_mask with dimensions 1x672x672 and type bool is created.
+[10/15/2026-15:26:38] [I] Starting inference
+[10/15/2026-15:26:38] [I] Capturing CUDA graph for the current execution context
+[10/15/2026-15:26:38] [I] Successfully captured CUDA graph for the current execution context. When profiling with Nsight Systems, add "--cuda-graph-trace=node" to the nsys command to see per-kernel execution times.
+[10/15/2026-15:26:41] [I] Warmup completed 0 queries over 50 ms
+[10/15/2026-15:26:41] [I] Timing trace has 101 queries over 3.06914 s
+[10/15/2026-15:26:41] [I] 
+[10/15/2026-15:26:41] [I] === Trace details ===
+[10/15/2026-15:26:41] [I] Trace averages of 10 runs:
+[10/15/2026-15:26:41] [I] Average on 10 runs - GPU latency: 30.9919 ms - Host latency: 30.9919 ms (enqueue 0.110877 ms)
+[10/15/2026-15:26:41] [I] Average on 10 runs - GPU latency: 30.0678 ms - Host latency: 30.0678 ms (enqueue 0.089859 ms)
+[10/15/2026-15:26:41] [I] Average on 10 runs - GPU latency: 30.0922 ms - Host latency: 30.0922 ms (enqueue 0.0902771 ms)
+[10/15/2026-15:26:41] [I] Average on 10 runs - GPU latency: 30.3904 ms - Host latency: 30.3904 ms (enqueue 0.0930115 ms)
+[10/15/2026-15:26:41] [I] Average on 10 runs - GPU latency: 30.3457 ms - Host latency: 30.3457 ms (enqueue 0.0891602 ms)
+[10/15/2026-15:26:41] [I] Average on 10 runs - GPU latency: 30.176 ms - Host latency: 30.176 ms (enqueue 0.0845947 ms)
+[10/15/2026-15:26:41] [I] Average on 10 runs - GPU latency: 30.0752 ms - Host latency: 30.0752 ms (enqueue 0.0869751 ms)
+[10/15/2026-15:26:41] [I] Average on 10 runs - GPU latency: 30.582 ms - Host latency: 30.582 ms (enqueue 0.0907471 ms)
+[10/15/2026-15:26:41] [I] Average on 10 runs - GPU latency: 30.081 ms - Host latency: 30.081 ms (enqueue 0.0886963 ms)
+[10/15/2026-15:26:41] [I] Average on 10 runs - GPU latency: 30.9121 ms - Host latency: 30.9121 ms (enqueue 0.080835 ms)
+[10/15/2026-15:26:41] [I] 
+[10/15/2026-15:26:41] [I] === Performance summary ===
+[10/15/2026-15:26:41] [I] Throughput: 32.9082 qps
+[10/15/2026-15:26:41] [I] Latency: min = 29.2271 ms, max = 32.4895 ms, mean = 30.3817 ms, median = 30.0594 ms, percentile(90%) = 31.3694 ms, percentile(95%) = 31.4829 ms, percentile(99%) = 31.7665 ms
+[10/15/2026-15:26:41] [I] Enqueue Time: min = 0.05896 ms, max = 0.353096 ms, mean = 0.0906539 ms, median = 0.0882568 ms, percentile(90%) = 0.112671 ms, percentile(95%) = 0.121582 ms, percentile(99%) = 0.131683 ms
+[10/15/2026-15:26:41] [I] H2D Latency: min = 0 ms, max = 0 ms, mean = 0 ms, median = 0 ms, percentile(90%) = 0 ms, percentile(95%) = 0 ms, percentile(99%) = 0 ms
+[10/15/2026-15:26:41] [I] GPU Compute Time: min = 29.2271 ms, max = 32.4895 ms, mean = 30.3817 ms, median = 30.0594 ms, percentile(90%) = 31.3694 ms, percentile(95%) = 31.4829 ms, percentile(99%) = 31.7665 ms
+[10/15/2026-15:26:41] [I] D2H Latency: min = 0 ms, max = 0 ms, mean = 0 ms, median = 0 ms, percentile(90%) = 0 ms, percentile(95%) = 0 ms, percentile(99%) = 0 ms
+[10/15/2026-15:26:41] [I] Total Host Walltime: 3.06914 s
+[10/15/2026-15:26:41] [I] Total GPU Compute Time: 3.06856 s
+[10/15/2026-15:26:41] [I] Explanations of the performance metrics are printed in the verbose logs.
+[10/15/2026-15:26:41] [I] 
+[10/15/2026-15:26:41] [I] Capturing CUDA graph for the current execution context
+[10/15/2026-15:26:41] [I] Successfully captured CUDA graph for the current execution context. When profiling with Nsight Systems, add "--cuda-graph-trace=node" to the nsys command to see per-kernel execution times.
+[10/15/2026-15:26:44] [I] 
+[10/15/2026-15:26:44] [I] === Profile (103 iterations ) ===
+[10/15/2026-15:26:44] [I]    Time(ms)     Avg.(ms)   Median(ms)   Time(%)   Layer
+[10/15/2026-15:26:44] [I]        5.36       0.0520       0.0492       0.2   /pre_processor/export_transform/Resize
+[10/15/2026-15:26:44] [I]        0.60       0.0058       0.0051       0.0   Reformatting CopyNode for Input Tensor 1 to PWN(PWN(/pre_processor/export_transform/Sub), PWN(/pre_processor/export_transform/Div))
+[10/15/2026-15:26:44] [I]        0.74       0.0072       0.0051       0.0   Reformatting CopyNode for Input Tensor 2 to PWN(PWN(/pre_processor/export_transform/Sub), PWN(/pre_processor/export_transform/Div))
+[10/15/2026-15:26:44] [I]        3.81       0.0369       0.0369       0.1   __myl_SubDiv_myl6_0
+[10/15/2026-15:26:44] [I]        4.79       0.0465       0.0451       0.1   Reformatting CopyNode for Output Tensor 0 to PWN(PWN(/pre_processor/export_transform/Sub), PWN(/pre_processor/export_transform/Div))
+[10/15/2026-15:26:44] [I]       11.02       0.1070       0.1065       0.3   /model/encoder/stem/stem.0/Conv
+[10/15/2026-15:26:44] [I]       16.14       0.1567       0.1567       0.5   __myl_MoveMulLtSele_myl10_0
+[10/15/2026-15:26:44] [I]       25.14       0.2440       0.2406       0.8   /model/encoder/stage0.0/block/exp_1x1/Conv
+[10/15/2026-15:26:44] [I]       31.85       0.3092       0.3092       1.0   __myl_MoveMulLtSele_myl13_0
+[10/15/2026-15:26:44] [I]       35.09       0.3407       0.3389       1.1   /model/encoder/stage0.0/block/conv_3x3/Conv
+[10/15/2026-15:26:44] [I]       31.64       0.3072       0.3072       1.0   __myl_MoveMulLtSele_myl15_0
+[10/15/2026-15:26:44] [I]       34.91       0.3390       0.3308       1.1   /model/encoder/stage0.0/block/red_1x1/Conv
+[10/15/2026-15:26:44] [I]       58.81       0.5710       0.5437       1.8   /model/encoder/stage1.0/block/exp_1x1/Conv
+[10/15/2026-15:26:44] [I]       62.97       0.6113       0.6113       1.9   __myl_MoveMulLtSele_myl19_0
+[10/15/2026-15:26:44] [I]       42.55       0.4131       0.4055       1.3   /model/encoder/stage1.0/block/conv_3x3/Conv
+[10/15/2026-15:26:44] [I]       15.93       0.1546       0.1546       0.5   __myl_MoveMulLtSele_myl22_0
+[10/15/2026-15:26:44] [I]       28.71       0.2787       0.2744       0.9   /model/encoder/stage1.0/block/red_1x1/Conv
+[10/15/2026-15:26:44] [I]       54.16       0.5259       0.5233       1.6   /model/encoder/stage1.1/block/exp_1x1/Conv
+[10/15/2026-15:26:44] [I]       31.64       0.3072       0.3072       1.0   __myl_MoveMulLtSele_myl26_0
+[10/15/2026-15:26:44] [I]       38.32       0.3721       0.3502       1.2   /model/encoder/stage1.1/block/conv_3x3/Conv
+[10/15/2026-15:26:44] [I]       31.65       0.3073       0.3072       1.0   __myl_MoveMulLtSele_myl30_0
+[10/15/2026-15:26:44] [I]       54.28       0.5270       0.5233       1.7   /model/encoder/stage1.1/block/red_1x1/Conv + /model/encoder/stage1.1/Add
+[10/15/2026-15:26:44] [I]       55.35       0.5374       0.5222       1.7   /model/encoder/stage2.0/block/exp_1x1/Conv
+[10/15/2026-15:26:44] [I]       31.64       0.3072       0.3072       1.0   __myl_MoveMulLtSele_myl35_0
+[10/15/2026-15:26:44] [I]       21.75       0.2111       0.2109       0.7   /model/encoder/stage2.0/block/conv_3x3/Conv
+[10/15/2026-15:26:44] [I]        8.12       0.0788       0.0788       0.2   __myl_MoveMulLtSele_myl39_0
+[10/15/2026-15:26:44] [I]       30.38       0.2949       0.2611       0.9   /model/encoder/stage2.0/block/red_1x1/Conv
+[10/15/2026-15:26:44] [I]        9.38       0.0910       0.0901       0.3   /model/encoder/stage2.1/local_rep/local_rep.0/local_rep.0.0/Conv
+[10/15/2026-15:26:44] [I]        8.23       0.0799       0.0799       0.3   __myl_MoveMulLtSele_myl44_0
+[10/15/2026-15:26:44] [I]       15.71       0.1525       0.1526       0.5   /model/encoder/stage2.1/local_rep/local_rep.1/Conv
+[10/15/2026-15:26:44] [I]        0.42       0.0041       0.0041       0.0   __myl_Move_myl47_0
+[10/15/2026-15:26:44] [I]        5.38       0.0523       0.0522       0.2   __myl_IotaCastMulReshAddCastGathGathTranReshMean_myl47_1
+[10/15/2026-15:26:44] [I]       17.30       0.1679       0.1679       0.5   __myl_SubMulMoveMean_myl47_2
+[10/15/2026-15:26:44] [I]        4.44       0.0431       0.0430       0.1   __myl_SqrtAddDivMulMulMulAdd_myl47_3
+[10/15/2026-15:26:44] [I]       19.69       0.1912       0.1874       0.6   /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+[10/15/2026-15:26:44] [I]        0.51       0.0049       0.0051       0.0   /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Split
+[10/15/2026-15:26:44] [I]        0.74       0.0071       0.0072       0.0   /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Softmax
+[10/15/2026-15:26:44] [I]        4.43       0.0430       0.0430       0.1   __myl_Mul_myl53_0
+[10/15/2026-15:26:44] [I]        5.53       0.0537       0.0522       0.2   /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/ReduceSum
+[10/15/2026-15:26:44] [I]        4.02       0.0390       0.0389       0.1   __myl_MaxMul_myl57_0
+[10/15/2026-15:26:44] [I]       12.17       0.1182       0.1178       0.4   /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage2.1/global_rep/global_rep.0/Add
+[10/15/2026-15:26:44] [I]        2.60       0.0253       0.0246       0.1   /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/ReduceMean
+[10/15/2026-15:26:44] [I]        2.52       0.0245       0.0246       0.1   /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_1
+[10/15/2026-15:26:44] [I]        4.01       0.0389       0.0389       0.1   __myl_SubMul_myl62_0
+[10/15/2026-15:26:44] [I]        2.88       0.0280       0.0276       0.1   /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+[10/15/2026-15:26:44] [I]        4.11       0.0399       0.0399       0.1   __myl_SqrtAddSubDiv_myl67_0
+[10/15/2026-15:26:44] [I]        6.45       0.0626       0.0440       0.2   onnx::Mul_2223 + /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2222 + /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Add_1
+[10/15/2026-15:26:44] [I]        4.52       0.0438       0.0430       0.1   Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.1/Conv
+[10/15/2026-15:26:44] [I]       16.67       0.1619       0.1444       0.5   /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.1/Conv
+[10/15/2026-15:26:44] [I]        8.33       0.0809       0.0809       0.3   __myl_MoveMulLtSele_myl72_0
+[10/15/2026-15:26:44] [I]       18.13       0.1760       0.1679       0.6   /model/encoder/stage2.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage2.1/global_rep/global_rep.0/Add_1
+[10/15/2026-15:26:44] [I]        2.59       0.0252       0.0246       0.1   /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/ReduceMean
+[10/15/2026-15:26:44] [I]        2.59       0.0251       0.0246       0.1   /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/ReduceMean_1
+[10/15/2026-15:26:44] [I]        4.01       0.0389       0.0389       0.1   __myl_SubMul_myl76_0
+[10/15/2026-15:26:44] [I]        2.77       0.0269       0.0266       0.1   /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/ReduceMean_2
+[10/15/2026-15:26:44] [I]        4.02       0.0390       0.0389       0.1   __myl_SqrtAddSubDiv_myl81_0
+[10/15/2026-15:26:44] [I]        4.60       0.0447       0.0440       0.1   onnx::Mul_2225 + /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Mul_1 + onnx::Add_2224 + /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Add_1
+[10/15/2026-15:26:44] [I]       19.67       0.1910       0.1884       0.6   /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+[10/15/2026-15:26:44] [I]        0.51       0.0049       0.0051       0.0   /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Split
+[10/15/2026-15:26:44] [I]        0.64       0.0062       0.0061       0.0   /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Softmax
+[10/15/2026-15:26:44] [I]        4.22       0.0410       0.0410       0.1   __myl_Mul_myl89_0
+[10/15/2026-15:26:44] [I]        5.49       0.0533       0.0522       0.2   /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/ReduceSum
+[10/15/2026-15:26:44] [I]        4.11       0.0399       0.0399       0.1   __myl_MaxMul_myl93_0
+[10/15/2026-15:26:44] [I]       12.05       0.1170       0.1167       0.4   /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage2.1/global_rep/global_rep.1/Add
+[10/15/2026-15:26:44] [I]        2.68       0.0260       0.0256       0.1   /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/ReduceMean
+[10/15/2026-15:26:44] [I]        2.96       0.0287       0.0246       0.1   /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_1
+[10/15/2026-15:26:44] [I]        3.90       0.0379       0.0379       0.1   __myl_SubMul_myl98_0
+[10/15/2026-15:26:44] [I]        2.81       0.0273       0.0266       0.1   /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+[10/15/2026-15:26:44] [I]        4.22       0.0410       0.0410       0.1   __myl_SqrtAddSubDiv_myl103_0
+[10/15/2026-15:26:44] [I]        5.24       0.0509       0.0430       0.2   onnx::Mul_2227 + /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2226 + /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Add_1
+[10/15/2026-15:26:44] [I]        5.51       0.0535       0.0430       0.2   Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.1/Conv
+[10/15/2026-15:26:44] [I]       14.72       0.1429       0.1423       0.4   /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.1/Conv
+[10/15/2026-15:26:44] [I]        8.23       0.0799       0.0799       0.3   __myl_MoveMulLtSele_myl108_0
+[10/15/2026-15:26:44] [I]       18.62       0.1808       0.1690       0.6   /model/encoder/stage2.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage2.1/global_rep/global_rep.1/Add_1
+[10/15/2026-15:26:44] [I]        2.81       0.0273       0.0246       0.1   /model/encoder/stage2.1/global_rep/global_rep.2/ReduceMean
+[10/15/2026-15:26:44] [I]        2.55       0.0248       0.0246       0.1   /model/encoder/stage2.1/global_rep/global_rep.2/ReduceMean_1
+[10/15/2026-15:26:44] [I]        4.01       0.0389       0.0389       0.1   __myl_SubMul_myl112_0
+[10/15/2026-15:26:44] [I]        2.78       0.0269       0.0266       0.1   /model/encoder/stage2.1/global_rep/global_rep.2/ReduceMean_2
+[10/15/2026-15:26:44] [I]        4.01       0.0389       0.0389       0.1   __myl_SqrtAddSubDiv_myl117_0
+[10/15/2026-15:26:44] [I]        4.52       0.0438       0.0430       0.1   onnx::Mul_2229 + /model/encoder/stage2.1/global_rep/global_rep.2/Mul_1 + onnx::Add_2228 + /model/encoder/stage2.1/global_rep/global_rep.2/Add_1
+[10/15/2026-15:26:44] [I]        4.99       0.0484       0.0440       0.2   Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage2.1/Reshape_2 + /model/encoder/stage2.1/Reshape_3 + /model/encoder/stage2.1/Transpose_1
+[10/15/2026-15:26:44] [I]        8.42       0.0817       0.0809       0.3   /model/encoder/stage2.1/Reshape_2 + /model/encoder/stage2.1/Reshape_3 + /model/encoder/stage2.1/Transpose_1
+[10/15/2026-15:26:44] [I]        4.87       0.0473       0.0420       0.1   Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage2.1/conv_proj/conv_proj.0/Conv
+[10/15/2026-15:26:44] [I]       14.72       0.1429       0.1423       0.4   /model/encoder/stage2.1/conv_proj/conv_proj.0/Conv
+[10/15/2026-15:26:44] [I]       47.70       0.4631       0.4547       1.5   /model/encoder/stage3.0/block/exp_1x1/Conv
+[10/15/2026-15:26:44] [I]       15.93       0.1546       0.1546       0.5   __myl_MoveMulLtSele_myl127_0
+[10/15/2026-15:26:44] [I]       11.87       0.1152       0.1147       0.4   /model/encoder/stage3.0/block/conv_3x3/Conv
+[10/15/2026-15:26:44] [I]        5.06       0.0491       0.0492       0.2   __myl_MoveMulLtSele_myl131_0
+[10/15/2026-15:26:44] [I]       20.71       0.2010       0.1976       0.6   /model/encoder/stage3.0/block/red_1x1/Conv
+[10/15/2026-15:26:44] [I]        3.84       0.0372       0.0369       0.1   /model/encoder/stage3.1/local_rep/local_rep.0/local_rep.0.0/Conv
+[10/15/2026-15:26:44] [I]        3.48       0.0338       0.0338       0.1   __myl_MoveMulLtSele_myl135_0
+[10/15/2026-15:26:44] [I]        8.94       0.0868       0.0840       0.3   /model/encoder/stage3.1/local_rep/local_rep.1/Conv
+[10/15/2026-15:26:44] [I]        1.92       0.0186       0.0184       0.1   Reformatting CopyNode for Input Tensor 0 to {ForeignNode[/model/encoder/stage3.1/Range.../model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.0/Add_1]}
+[10/15/2026-15:26:44] [I]        0.42       0.0041       0.0041       0.0   __myl_Move_myl138_0
+[10/15/2026-15:26:44] [I]        2.63       0.0256       0.0256       0.1   __myl_IotaCastMulReshAddCastGathGathTranReshMean_myl138_1
+[10/15/2026-15:26:44] [I]        6.22       0.0604       0.0604       0.2   __myl_SubMulMoveMean_myl138_2
+[10/15/2026-15:26:44] [I]        2.43       0.0236       0.0236       0.1   __myl_SqrtAddDivMulMulMulAdd_myl138_3
+[10/15/2026-15:26:44] [I]       10.77       0.1046       0.1044       0.3   /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+[10/15/2026-15:26:44] [I]        0.47       0.0045       0.0041       0.0   /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Split
+[10/15/2026-15:26:44] [I]        0.54       0.0053       0.0051       0.0   /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Softmax
+[10/15/2026-15:26:44] [I]        1.90       0.0185       0.0184       0.1   __myl_Mul_myl144_0
+[10/15/2026-15:26:44] [I]        2.27       0.0220       0.0205       0.1   /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/ReduceSum
+[10/15/2026-15:26:44] [I]        1.91       0.0186       0.0184       0.1   __myl_MaxMul_myl148_0
+[10/15/2026-15:26:44] [I]        7.41       0.0719       0.0707       0.2   /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage3.1/global_rep/global_rep.0/Add
+[10/15/2026-15:26:44] [I]        1.70       0.0165       0.0164       0.1   /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/ReduceMean
+[10/15/2026-15:26:44] [I]        1.37       0.0133       0.0133       0.0   /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_1
+[10/15/2026-15:26:44] [I]        1.58       0.0154       0.0154       0.0   __myl_SubMul_myl155_0
+[10/15/2026-15:26:44] [I]        2.03       0.0197       0.0174       0.1   /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+[10/15/2026-15:26:44] [I]        3.15       0.0306       0.0307       0.1   __myl_SqrtAddSubDiv_myl158_0
+[10/15/2026-15:26:44] [I]        2.02       0.0196       0.0195       0.1   onnx::Mul_2243 + /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2242 + /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Add_1
+[10/15/2026-15:26:44] [I]        2.16       0.0210       0.0195       0.1   Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.1/Conv
+[10/15/2026-15:26:44] [I]        8.63       0.0837       0.0829       0.3   /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.1/Conv
+[10/15/2026-15:26:44] [I]        3.27       0.0317       0.0317       0.1   __myl_MoveMulLtSele_myl163_0
+[10/15/2026-15:26:44] [I]       13.71       0.1331       0.1331       0.4   /model/encoder/stage3.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage3.1/global_rep/global_rep.0/Add_1
+[10/15/2026-15:26:44] [I]        1.57       0.0153       0.0154       0.0   /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/ReduceMean
+[10/15/2026-15:26:44] [I]        1.41       0.0136       0.0133       0.0   /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/ReduceMean_1
+[10/15/2026-15:26:44] [I]        1.58       0.0154       0.0154       0.0   __myl_SubMul_myl170_0
+[10/15/2026-15:26:44] [I]        1.90       0.0184       0.0174       0.1   /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/ReduceMean_2
+[10/15/2026-15:26:44] [I]        1.69       0.0164       0.0164       0.1   __myl_SqrtAddSubDiv_myl173_0
+[10/15/2026-15:26:44] [I]        2.03       0.0197       0.0195       0.1   onnx::Mul_2245 + /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Mul_1 + onnx::Add_2244 + /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Add_1
+[10/15/2026-15:26:44] [I]       11.32       0.1099       0.1055       0.3   /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+[10/15/2026-15:26:44] [I]        0.47       0.0046       0.0041       0.0   /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Split
+[10/15/2026-15:26:44] [I]        0.57       0.0055       0.0051       0.0   /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Softmax
+[10/15/2026-15:26:44] [I]        1.90       0.0184       0.0184       0.1   __myl_Mul_myl180_0
+[10/15/2026-15:26:44] [I]        2.36       0.0229       0.0215       0.1   /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/ReduceSum
+[10/15/2026-15:26:44] [I]        1.81       0.0176       0.0174       0.1   __myl_MaxMul_myl184_0
+[10/15/2026-15:26:44] [I]        7.62       0.0739       0.0696       0.2   /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage3.1/global_rep/global_rep.1/Add
+[10/15/2026-15:26:44] [I]        1.61       0.0157       0.0154       0.0   /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/ReduceMean
+[10/15/2026-15:26:44] [I]        1.84       0.0179       0.0143       0.1   /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_1
+[10/15/2026-15:26:44] [I]        1.48       0.0143       0.0143       0.0   __myl_SubMul_myl191_0
+[10/15/2026-15:26:44] [I]        2.42       0.0235       0.0174       0.1   /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+[10/15/2026-15:26:44] [I]        1.69       0.0164       0.0164       0.1   __myl_SqrtAddSubDiv_myl194_0
+[10/15/2026-15:26:44] [I]        2.17       0.0210       0.0205       0.1   onnx::Mul_2247 + /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2246 + /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Add_1
+[10/15/2026-15:26:44] [I]        2.20       0.0214       0.0195       0.1   Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.1/Conv
+[10/15/2026-15:26:44] [I]        8.67       0.0841       0.0829       0.3   /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.1/Conv
+[10/15/2026-15:26:44] [I]        3.27       0.0317       0.0317       0.1   __myl_MoveMulLtSele_myl199_0
+[10/15/2026-15:26:44] [I]       14.24       0.1383       0.1331       0.4   /model/encoder/stage3.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage3.1/global_rep/global_rep.1/Add_1
+[10/15/2026-15:26:44] [I]        1.58       0.0154       0.0154       0.0   /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/ReduceMean
+[10/15/2026-15:26:44] [I]        1.45       0.0141       0.0133       0.0   /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/ReduceMean_1
+[10/15/2026-15:26:44] [I]        1.69       0.0164       0.0164       0.1   __myl_SubMul_myl206_0
+[10/15/2026-15:26:44] [I]        1.98       0.0192       0.0174       0.1   /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/ReduceMean_2
+[10/15/2026-15:26:44] [I]        3.90       0.0379       0.0379       0.1   __myl_SqrtAddSubDiv_myl209_0
+[10/15/2026-15:26:44] [I]        2.12       0.0206       0.0195       0.1   onnx::Mul_2249 + /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Mul_1 + onnx::Add_2248 + /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Add_1
+[10/15/2026-15:26:44] [I]       11.31       0.1098       0.1044       0.3   /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+[10/15/2026-15:26:44] [I]        0.61       0.0059       0.0061       0.0   /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/Split
+[10/15/2026-15:26:44] [I]        0.56       0.0055       0.0051       0.0   /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/Softmax
+[10/15/2026-15:26:44] [I]        1.79       0.0174       0.0174       0.1   __myl_Mul_myl216_0
+[10/15/2026-15:26:44] [I]        2.88       0.0280       0.0205       0.1   /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/ReduceSum
+[10/15/2026-15:26:44] [I]        1.81       0.0176       0.0174       0.1   __myl_MaxMul_myl220_0
+[10/15/2026-15:26:44] [I]        8.27       0.0803       0.0707       0.3   /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage3.1/global_rep/global_rep.2/Add
+[10/15/2026-15:26:44] [I]        1.59       0.0154       0.0154       0.0   /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/ReduceMean
+[10/15/2026-15:26:44] [I]        1.36       0.0132       0.0133       0.0   /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_1
+[10/15/2026-15:26:44] [I]        1.58       0.0154       0.0154       0.0   __myl_SubMul_myl227_0
+[10/15/2026-15:26:44] [I]        2.00       0.0194       0.0174       0.1   /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+[10/15/2026-15:26:44] [I]        1.69       0.0164       0.0164       0.1   __myl_SqrtAddSubDiv_myl230_0
+[10/15/2026-15:26:44] [I]        2.11       0.0205       0.0195       0.1   onnx::Mul_2251 + /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2250 + /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Add_1
+[10/15/2026-15:26:44] [I]        2.32       0.0225       0.0205       0.1   Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.1/Conv
+[10/15/2026-15:26:44] [I]        8.65       0.0839       0.0829       0.3   /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.1/Conv
+[10/15/2026-15:26:44] [I]        3.27       0.0317       0.0317       0.1   __myl_MoveMulLtSele_myl235_0
+[10/15/2026-15:26:44] [I]       14.12       0.1371       0.1331       0.4   /model/encoder/stage3.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage3.1/global_rep/global_rep.2/Add_1
+[10/15/2026-15:26:44] [I]        1.66       0.0161       0.0164       0.1   /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.0/ReduceMean
+[10/15/2026-15:26:44] [I]        1.45       0.0141       0.0133       0.0   /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.0/ReduceMean_1
+[10/15/2026-15:26:44] [I]        1.58       0.0154       0.0154       0.0   __myl_SubMul_myl242_0
+[10/15/2026-15:26:44] [I]        2.90       0.0282       0.0174       0.1   /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.0/ReduceMean_2
+[10/15/2026-15:26:44] [I]        1.79       0.0174       0.0174       0.1   __myl_SqrtAddSubDiv_myl245_0
+[10/15/2026-15:26:44] [I]        2.09       0.0203       0.0195       0.1   onnx::Mul_2253 + /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.0/Mul_1 + onnx::Add_2252 + /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.0/Add_1
+[10/15/2026-15:26:44] [I]       12.15       0.1180       0.1044       0.4   /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+[10/15/2026-15:26:44] [I]        0.48       0.0046       0.0041       0.0   /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.1/Split
+[10/15/2026-15:26:44] [I]        0.64       0.0062       0.0061       0.0   /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.1/Softmax
+[10/15/2026-15:26:44] [I]        1.79       0.0174       0.0174       0.1   __myl_Mul_myl252_0
+[10/15/2026-15:26:44] [I]        2.26       0.0220       0.0205       0.1   /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.1/ReduceSum
+[10/15/2026-15:26:44] [I]        4.82       0.0468       0.0471       0.1   __myl_MaxMul_myl256_0
+[10/15/2026-15:26:44] [I]        7.60       0.0738       0.0707       0.2   /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage3.1/global_rep/global_rep.3/Add
+[10/15/2026-15:26:44] [I]        1.59       0.0154       0.0154       0.0   /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.0/ReduceMean
+[10/15/2026-15:26:44] [I]        2.02       0.0196       0.0133       0.1   /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_1
+[10/15/2026-15:26:44] [I]        1.48       0.0144       0.0144       0.0   __myl_SubMul_myl263_0
+[10/15/2026-15:26:44] [I]        1.95       0.0189       0.0174       0.1   /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+[10/15/2026-15:26:44] [I]        1.69       0.0164       0.0164       0.1   __myl_SqrtAddSubDiv_myl266_0
+[10/15/2026-15:26:44] [I]        2.07       0.0201       0.0195       0.1   onnx::Mul_2255 + /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2254 + /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.0/Add_1
+[10/15/2026-15:26:44] [I]        2.23       0.0216       0.0195       0.1   Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.1/Conv
+[10/15/2026-15:26:44] [I]        8.74       0.0849       0.0850       0.3   /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.1/Conv
+[10/15/2026-15:26:44] [I]        3.37       0.0328       0.0328       0.1   __myl_MoveMulLtSele_myl271_0
+[10/15/2026-15:26:44] [I]       14.13       0.1371       0.1331       0.4   /model/encoder/stage3.1/global_rep/global_rep.3/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage3.1/global_rep/global_rep.3/Add_1
+[10/15/2026-15:26:44] [I]        1.56       0.0151       0.0154       0.0   /model/encoder/stage3.1/global_rep/global_rep.4/ReduceMean
+[10/15/2026-15:26:44] [I]        1.47       0.0142       0.0143       0.0   /model/encoder/stage3.1/global_rep/global_rep.4/ReduceMean_1
+[10/15/2026-15:26:44] [I]        1.48       0.0143       0.0143       0.0   __myl_SubMul_myl278_0
+[10/15/2026-15:26:44] [I]        1.96       0.0190       0.0174       0.1   /model/encoder/stage3.1/global_rep/global_rep.4/ReduceMean_2
+[10/15/2026-15:26:44] [I]        1.60       0.0156       0.0154       0.0   __myl_SqrtAddSubDiv_myl281_0
+[10/15/2026-15:26:44] [I]        2.23       0.0216       0.0205       0.1   onnx::Mul_2257 + /model/encoder/stage3.1/global_rep/global_rep.4/Mul_1 + onnx::Add_2256 + /model/encoder/stage3.1/global_rep/global_rep.4/Add_1
+[10/15/2026-15:26:44] [I]        2.69       0.0261       0.0225       0.1   /model/encoder/stage3.1/Reshape_2 + /model/encoder/stage3.1/Reshape_3 + /model/encoder/stage3.1/Transpose_1
+[10/15/2026-15:26:44] [I]        2.93       0.0284       0.0195       0.1   Reformatting CopyNode for Input Tensor 0 to /model/encoder/stage3.1/conv_proj/conv_proj.0/Conv
+[10/15/2026-15:26:44] [I]       10.46       0.1016       0.0829       0.3   /model/encoder/stage3.1/conv_proj/conv_proj.0/Conv
+[10/15/2026-15:26:44] [I]       31.20       0.3029       0.2785       1.0   /model/encoder/stage4.0/block/exp_1x1/Conv
+[10/15/2026-15:26:44] [I]        6.33       0.0614       0.0614       0.2   __myl_MoveMulLtSele_myl289_0
+[10/15/2026-15:26:44] [I]        5.25       0.0510       0.0502       0.2   /model/encoder/stage4.0/block/conv_3x3/Conv
+[10/15/2026-15:26:44] [I]        1.69       0.0164       0.0164       0.1   __myl_MoveMulLtSele_myl292_0
+[10/15/2026-15:26:44] [I]       11.14       0.1082       0.1044       0.3   /model/encoder/stage4.0/block/red_1x1/Conv
+[10/15/2026-15:26:44] [I]        1.51       0.0146       0.0143       0.0   /model/encoder/stage4.1/local_rep/local_rep.0/local_rep.0.0/Conv
+[10/15/2026-15:26:44] [I]        1.06       0.0103       0.0103       0.0   __myl_MoveMulLtSele_myl295_0
+[10/15/2026-15:26:44] [I]        4.21       0.0408       0.0399       0.1   /model/encoder/stage4.1/local_rep/local_rep.1/Conv
+[10/15/2026-15:26:44] [I]        0.80       0.0078       0.0072       0.0   Reformatting CopyNode for Input Tensor 0 to {ForeignNode[ONNXTRT_ShapeShuffle_505_output[Constant].../model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.0/Add_1]}
+[10/15/2026-15:26:44] [I]        0.42       0.0041       0.0041       0.0   __myl_Move_myl298_0
+[10/15/2026-15:26:44] [I]      116.55       1.1315       1.1315       3.5   __myl_IotaCastReshCastGathGathReshSubMulMean_myl298_1
+[10/15/2026-15:26:44] [I]        2.53       0.0246       0.0246       0.1   __myl_MoveMeanSqrtAddDivMulMulMulAdd_myl298_2
+[10/15/2026-15:26:44] [I]        6.70       0.0651       0.0614       0.2   /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+[10/15/2026-15:26:44] [I]        0.55       0.0053       0.0051       0.0   /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Split
+[10/15/2026-15:26:44] [I]        0.79       0.0077       0.0051       0.0   /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/Softmax
+[10/15/2026-15:26:44] [I]        0.74       0.0072       0.0072       0.0   __myl_Mul_myl304_0
+[10/15/2026-15:26:44] [I]        1.63       0.0158       0.0123       0.0   /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/ReduceSum
+[10/15/2026-15:26:44] [I]        3.17       0.0308       0.0307       0.1   __myl_MaxMul_myl308_0
+[10/15/2026-15:26:44] [I]        4.67       0.0453       0.0420       0.1   /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage4.1/global_rep/global_rep.0/Add
+[10/15/2026-15:26:44] [I]        1.27       0.0123       0.0102       0.0   /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/ReduceMean
+[10/15/2026-15:26:44] [I]        1.68       0.0163       0.0113       0.1   /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_1
+[10/15/2026-15:26:44] [I]        0.54       0.0053       0.0052       0.0   __myl_SubMul_myl315_0
+[10/15/2026-15:26:44] [I]        1.39       0.0135       0.0102       0.0   /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+[10/15/2026-15:26:44] [I]        0.74       0.0072       0.0072       0.0   __myl_SqrtAddSubDiv_myl321_0
+[10/15/2026-15:26:44] [I]        3.60       0.0350       0.0338       0.1   onnx::Mul_2271 + /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2270 + /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.0/Add_1
+[10/15/2026-15:26:44] [I]        5.41       0.0525       0.0492       0.2   /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.1/Conv
+[10/15/2026-15:26:44] [I]        1.06       0.0102       0.0102       0.0   __myl_MoveMulLtSele_myl326_0
+[10/15/2026-15:26:44] [I]        6.96       0.0676       0.0676       0.2   /model/encoder/stage4.1/global_rep/global_rep.0/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage4.1/global_rep/global_rep.0/Add_1
+[10/15/2026-15:26:44] [I]        1.25       0.0122       0.0113       0.0   /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/ReduceMean
+[10/15/2026-15:26:44] [I]        1.31       0.0127       0.0102       0.0   /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/ReduceMean_1
+[10/15/2026-15:26:44] [I]        0.63       0.0061       0.0061       0.0   __myl_SubMul_myl333_0
+[10/15/2026-15:26:44] [I]        1.42       0.0138       0.0102       0.0   /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/ReduceMean_2
+[10/15/2026-15:26:44] [I]        3.98       0.0386       0.0389       0.1   __myl_SqrtAddSubDiv_myl339_0
+[10/15/2026-15:26:44] [I]        3.84       0.0373       0.0338       0.1   onnx::Mul_2273 + /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Mul_1 + onnx::Add_2272 + /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.0/Add_1
+[10/15/2026-15:26:44] [I]        6.67       0.0648       0.0604       0.2   /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+[10/15/2026-15:26:44] [I]        0.53       0.0051       0.0051       0.0   /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Split
+[10/15/2026-15:26:44] [I]        0.65       0.0063       0.0061       0.0   /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/Softmax
+[10/15/2026-15:26:44] [I]        0.63       0.0061       0.0061       0.0   __myl_Mul_myl347_0
+[10/15/2026-15:26:44] [I]        1.78       0.0173       0.0113       0.1   /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/ReduceSum
+[10/15/2026-15:26:44] [I]        2.87       0.0278       0.0278       0.1   __myl_MaxMul_myl351_0
+[10/15/2026-15:26:44] [I]        4.49       0.0436       0.0420       0.1   /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage4.1/global_rep/global_rep.1/Add
+[10/15/2026-15:26:44] [I]        1.23       0.0119       0.0102       0.0   /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/ReduceMean
+[10/15/2026-15:26:44] [I]        1.09       0.0106       0.0102       0.0   /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_1
+[10/15/2026-15:26:44] [I]        0.63       0.0061       0.0061       0.0   __myl_SubMul_myl358_0
+[10/15/2026-15:26:44] [I]        1.39       0.0135       0.0102       0.0   /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+[10/15/2026-15:26:44] [I]        0.65       0.0063       0.0061       0.0   __myl_SqrtAddSubDiv_myl364_0
+[10/15/2026-15:26:44] [I]        3.00       0.0291       0.0307       0.1   onnx::Mul_2275 + /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2274 + /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.0/Add_1
+[10/15/2026-15:26:44] [I]        5.96       0.0579       0.0492       0.2   /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.1/Conv
+[10/15/2026-15:26:44] [I]        1.06       0.0102       0.0102       0.0   __myl_MoveMulLtSele_myl369_0
+[10/15/2026-15:26:44] [I]        6.95       0.0675       0.0666       0.2   /model/encoder/stage4.1/global_rep/global_rep.1/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage4.1/global_rep/global_rep.1/Add_1
+[10/15/2026-15:26:44] [I]        1.11       0.0108       0.0102       0.0   /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/ReduceMean
+[10/15/2026-15:26:44] [I]        1.38       0.0134       0.0102       0.0   /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/ReduceMean_1
+[10/15/2026-15:26:44] [I]        0.63       0.0061       0.0061       0.0   __myl_SubMul_myl376_0
+[10/15/2026-15:26:44] [I]        1.35       0.0131       0.0102       0.0   /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/ReduceMean_2
+[10/15/2026-15:26:44] [I]        0.70       0.0068       0.0068       0.0   __myl_SqrtAddSubDiv_myl382_0
+[10/15/2026-15:26:44] [I]        3.62       0.0351       0.0328       0.1   onnx::Mul_2277 + /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Mul_1 + onnx::Add_2276 + /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.0/Add_1
+[10/15/2026-15:26:44] [I]        7.05       0.0685       0.0623       0.2   /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/qkv_proj/Conv
+[10/15/2026-15:26:44] [I]        0.51       0.0049       0.0051       0.0   /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/Split
+[10/15/2026-15:26:44] [I]        0.57       0.0055       0.0051       0.0   /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/Softmax
+[10/15/2026-15:26:44] [I]        0.63       0.0061       0.0061       0.0   __myl_Mul_myl390_0
+[10/15/2026-15:26:44] [I]        1.91       0.0186       0.0123       0.1   /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/ReduceSum
+[10/15/2026-15:26:44] [I]        0.63       0.0061       0.0061       0.0   __myl_MaxMul_myl394_0
+[10/15/2026-15:26:44] [I]        4.48       0.0435       0.0410       0.1   /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_attn/pre_norm_attn.1/out_proj/Conv + /model/encoder/stage4.1/global_rep/global_rep.2/Add
+[10/15/2026-15:26:44] [I]        1.13       0.0110       0.0102       0.0   /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/ReduceMean
+[10/15/2026-15:26:44] [I]        1.28       0.0124       0.0113       0.0   /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_1
+[10/15/2026-15:26:44] [I]        0.78       0.0076       0.0072       0.0   __myl_SubMul_myl401_0
+[10/15/2026-15:26:44] [I]        1.82       0.0177       0.0102       0.1   /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/ReduceMean_2
+[10/15/2026-15:26:44] [I]        0.63       0.0062       0.0061       0.0   __myl_SqrtAddSubDiv_myl407_0
+[10/15/2026-15:26:44] [I]        2.98       0.0289       0.0307       0.1   onnx::Mul_2279 + /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Mul_1 + onnx::Add_2278 + /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.0/Add_1
+[10/15/2026-15:26:44] [I]        5.92       0.0575       0.0492       0.2   /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.1/Conv
+[10/15/2026-15:26:44] [I]        1.05       0.0102       0.0102       0.0   __myl_MoveMulLtSele_myl412_0
+[10/15/2026-15:26:44] [I]        7.39       0.0718       0.0676       0.2   /model/encoder/stage4.1/global_rep/global_rep.2/pre_norm_ffn/pre_norm_ffn.4/Conv + /model/encoder/stage4.1/global_rep/global_rep.2/Add_1
+[10/15/2026-15:26:44] [I]        1.20       0.0117       0.0113       0.0   /model/encoder/stage4.1/global_rep/global_rep.3/ReduceMean
+[10/15/2026-15:26:44] [I]        1.27       0.0124       0.0102       0.0   /model/encoder/stage4.1/global_rep/global_rep.3/ReduceMean_1
+[10/15/2026-15:26:44] [I]        0.63       0.0061       0.0061       0.0   __myl_SubMul_myl419_0
+[10/15/2026-15:26:44] [I]        1.44       0.0140       0.0102       0.0   /model/encoder/stage4.1/global_rep/global_rep.3/ReduceMean_2
+[10/15/2026-15:26:44] [I]        0.63       0.0061       0.0061       0.0   __myl_SqrtAddSubDiv_myl425_0
+[10/15/2026-15:26:44] [I]        3.63       0.0352       0.0351       0.1   onnx::Mul_2281 + /model/encoder/stage4.1/global_rep/global_rep.3/Mul_1 + onnx::Add_2280 + /model/encoder/stage4.1/global_rep/global_rep.3/Add_1
+[10/15/2026-15:26:44] [I]        5.44       0.0528       0.0502       0.2   /model/encoder/stage4.1/conv_proj/conv_proj.0/Conv
+[10/15/2026-15:26:44] [I]       30.91       0.3001       0.3000       0.9   /model/decoder/bottomup_conv.0/bottomup_conv.0.0/ConvTranspose
+[10/15/2026-15:26:44] [I]        0.42       0.0041       0.0041       0.0   __myl_Move_myl432_0
+[10/15/2026-15:26:44] [I]        2.85       0.0276       0.0276       0.1   __myl_Mean_myl432_1
+[10/15/2026-15:26:44] [I]       14.45       0.1403       0.1403       0.4   __myl_SubMulMoveMeanAddSqrtDivMulMulAddDivErfAddMulMul_myl432_2
+[10/15/2026-15:26:44] [I]       64.95       0.6305       0.6031       2.0   /model/decoder/bottomup_conv.1/bottomup_conv.1.0/ConvTranspose
+[10/15/2026-15:26:44] [I]        0.53       0.0051       0.0051       0.0   __myl_Move_myl434_0
+[10/15/2026-15:26:44] [I]        5.38       0.0522       0.0522       0.2   __myl_Mean_myl434_1
+[10/15/2026-15:26:44] [I]       34.37       0.3337       0.3338       1.0   __myl_SubMulMoveMeanAddSqrtDivMulMulAddDivErfAddMulMul_myl434_2
+[10/15/2026-15:26:44] [I]       98.25       0.9539       0.9185       3.0   /model/decoder/bottomup_conv.2/bottomup_conv.2.0/ConvTranspose
+[10/15/2026-15:26:44] [I]        0.42       0.0041       0.0041       0.0   __myl_Move_myl436_0
+[10/15/2026-15:26:44] [I]        9.92       0.0963       0.0963       0.3   __myl_Mean_myl436_1
+[10/15/2026-15:26:44] [I]       70.76       0.6870       0.6871       2.2   __myl_SubMulMoveMean_myl436_2
+[10/15/2026-15:26:44] [I]       18.14       0.1761       0.1761       0.6   __myl_AddSqrtDivMulMulAddDivErfAddMulMul_myl436_3
+[10/15/2026-15:26:44] [I]        7.33       0.0711       0.0666       0.2   /model/decoder/conv_proj.1/conv_proj.1.0/Conv
+[10/15/2026-15:26:44] [I]        9.92       0.0963       0.0952       0.3   /model/decoder/conv_proj.2/conv_proj.2.0/Conv
+[10/15/2026-15:26:44] [I]       12.50       0.1214       0.1157       0.4   /model/decoder/conv_proj.3/conv_proj.3.0/Conv
+[10/15/2026-15:26:44] [I]        0.42       0.0041       0.0041       0.0   __myl_Move_myl440_0
+[10/15/2026-15:26:44] [I]        1.27       0.0123       0.0123       0.0   __myl_Mean_myl440_1
+[10/15/2026-15:26:44] [I]        4.85       0.0471       0.0471       0.1   __myl_SubMulMoveMean_myl440_2
+[10/15/2026-15:26:44] [I]        2.32       0.0225       0.0225       0.1   __myl_AddSqrtDivMulMulAdd_myl440_3
+[10/15/2026-15:26:44] [I]        0.32       0.0031       0.0031       0.0   __myl_Move_myl440_4
+[10/15/2026-15:26:44] [I]        1.91       0.0185       0.0184       0.1   __myl_Mean_myl440_5
+[10/15/2026-15:26:44] [I]        9.70       0.0942       0.0942       0.3   __myl_SubMulMoveMean_myl440_6
+[10/15/2026-15:26:44] [I]        3.28       0.0318       0.0317       0.1   __myl_AddSqrtDivMulMulAdd_myl440_9
+[10/15/2026-15:26:44] [I]        0.63       0.0061       0.0061       0.0   __myl_Move_myl440_10
+[10/15/2026-15:26:44] [I]        3.27       0.0317       0.0317       0.1   __myl_Mean_myl440_11
+[10/15/2026-15:26:44] [I]       18.85       0.1830       0.1802       0.6   __myl_SubMulMoveMean_myl440_12
+[10/15/2026-15:26:44] [I]        5.17       0.0502       0.0502       0.2   __myl_AddSqrtDivMulMulAdd_myl440_15
+[10/15/2026-15:26:44] [I]       30.11       0.2923       0.2908       0.9   /model/teacher/feature_extractor/conv1/Conv + /model/teacher/feature_extractor/act1/Relu
+[10/15/2026-15:26:44] [I]       12.05       0.1170       0.1126       0.4   /model/teacher/feature_extractor/maxpool/MaxPool
+[10/15/2026-15:26:44] [I]       22.04       0.2140       0.2048       0.7   /model/teacher/feature_extractor/layer1/layer1.0/conv1/Conv + /model/teacher/feature_extractor/layer1/layer1.0/act1/Relu
+[10/15/2026-15:26:44] [I]       23.48       0.2279       0.2150       0.7   /model/teacher/feature_extractor/layer1/layer1.0/conv2/Conv + /model/teacher/feature_extractor/layer1/layer1.0/Add + /model/teacher/feature_extractor/layer1/layer1.0/act2/Relu
+[10/15/2026-15:26:44] [I]       20.99       0.2037       0.2038       0.6   /model/teacher/feature_extractor/layer1/layer1.1/conv1/Conv + /model/teacher/feature_extractor/layer1/layer1.1/act1/Relu
+[10/15/2026-15:26:44] [I]       23.19       0.2252       0.2150       0.7   /model/teacher/feature_extractor/layer1/layer1.1/conv2/Conv + /model/teacher/feature_extractor/layer1/layer1.1/Add + /model/teacher/feature_extractor/layer1/layer1.1/act2/Relu
+[10/15/2026-15:26:44] [I]       21.00       0.2039       0.2038       0.6   /model/teacher/feature_extractor/layer1/layer1.2/conv1/Conv + /model/teacher/feature_extractor/layer1/layer1.2/act1/Relu
+[10/15/2026-15:26:44] [I]       22.11       0.2147       0.2150       0.7   /model/teacher/feature_extractor/layer1/layer1.2/conv2/Conv + /model/teacher/feature_extractor/layer1/layer1.2/Add + /model/teacher/feature_extractor/layer1/layer1.2/act2/Relu
+[10/15/2026-15:26:44] [I]       10.25       0.0995       0.0993       0.3   /model/teacher/feature_extractor/layer2/layer2.0/conv1/Conv + /model/teacher/feature_extractor/layer2/layer2.0/act1/Relu
+[10/15/2026-15:26:44] [I]       18.26       0.1773       0.1772       0.6   /model/teacher/feature_extractor/layer2/layer2.0/conv2/Conv
+[10/15/2026-15:26:44] [I]        4.13       0.0401       0.0358       0.1   /model/teacher/feature_extractor/layer2/layer2.0/downsample/downsample.0/Conv + /model/teacher/feature_extractor/layer2/layer2.0/Add + /model/teacher/feature_extractor/layer2/layer2.0/act2/Relu
+[10/15/2026-15:26:44] [I]       18.32       0.1779       0.1782       0.6   /model/teacher/feature_extractor/layer2/layer2.1/conv1/Conv + /model/teacher/feature_extractor/layer2/layer2.1/act1/Relu
+[10/15/2026-15:26:44] [I]       19.83       0.1925       0.1925       0.6   /model/teacher/feature_extractor/layer2/layer2.1/conv2/Conv + /model/teacher/feature_extractor/layer2/layer2.1/Add + /model/teacher/feature_extractor/layer2/layer2.1/act2/Relu
+[10/15/2026-15:26:44] [I]       18.55       0.1801       0.1772       0.6   /model/teacher/feature_extractor/layer2/layer2.2/conv1/Conv + /model/teacher/feature_extractor/layer2/layer2.2/act1/Relu
+[10/15/2026-15:26:44] [I]       19.62       0.1905       0.1864       0.6   /model/teacher/feature_extractor/layer2/layer2.2/conv2/Conv + /model/teacher/feature_extractor/layer2/layer2.2/Add + /model/teacher/feature_extractor/layer2/layer2.2/act2/Relu
+[10/15/2026-15:26:44] [I]       18.40       0.1786       0.1782       0.6   /model/teacher/feature_extractor/layer2/layer2.3/conv1/Conv + /model/teacher/feature_extractor/layer2/layer2.3/act1/Relu
+[10/15/2026-15:26:44] [I]       19.76       0.1918       0.1864       0.6   /model/teacher/feature_extractor/layer2/layer2.3/conv2/Conv + /model/teacher/feature_extractor/layer2/layer2.3/Add + /model/teacher/feature_extractor/layer2/layer2.3/act2/Relu
+[10/15/2026-15:26:44] [I]        9.34       0.0906       0.0901       0.3   /model/teacher/feature_extractor/layer3/layer3.0/conv1/Conv + /model/teacher/feature_extractor/layer3/layer3.0/act1/Relu
+[10/15/2026-15:26:44] [I]       18.86       0.1831       0.1699       0.6   /model/teacher/feature_extractor/layer3/layer3.0/conv2/Conv
+[10/15/2026-15:26:44] [I]        3.41       0.0331       0.0328       0.1   /model/teacher/feature_extractor/layer3/layer3.0/downsample/downsample.0/Conv + /model/teacher/feature_extractor/layer3/layer3.0/Add + /model/teacher/feature_extractor/layer3/layer3.0/act2/Relu
+[10/15/2026-15:26:44] [I]       17.54       0.1702       0.1700       0.5   /model/teacher/feature_extractor/layer3/layer3.1/conv1/Conv + /model/teacher/feature_extractor/layer3/layer3.1/act1/Relu
+[10/15/2026-15:26:44] [I]       18.39       0.1786       0.1782       0.6   /model/teacher/feature_extractor/layer3/layer3.1/conv2/Conv + /model/teacher/feature_extractor/layer3/layer3.1/Add + /model/teacher/feature_extractor/layer3/layer3.1/act2/Relu
+[10/15/2026-15:26:44] [I]       17.53       0.1702       0.1700       0.5   /model/teacher/feature_extractor/layer3/layer3.2/conv1/Conv + /model/teacher/feature_extractor/layer3/layer3.2/act1/Relu
+[10/15/2026-15:26:44] [I]       18.11       0.1758       0.1761       0.6   /model/teacher/feature_extractor/layer3/layer3.2/conv2/Conv + /model/teacher/feature_extractor/layer3/layer3.2/Add + /model/teacher/feature_extractor/layer3/layer3.2/act2/Relu
+[10/15/2026-15:26:44] [I]       19.13       0.1857       0.1700       0.6   /model/teacher/feature_extractor/layer3/layer3.3/conv1/Conv + /model/teacher/feature_extractor/layer3/layer3.3/act1/Relu
+[10/15/2026-15:26:44] [I]       17.99       0.1747       0.1741       0.5   /model/teacher/feature_extractor/layer3/layer3.3/conv2/Conv + /model/teacher/feature_extractor/layer3/layer3.3/Add + /model/teacher/feature_extractor/layer3/layer3.3/act2/Relu
+[10/15/2026-15:26:44] [I]       18.24       0.1771       0.1700       0.6   /model/teacher/feature_extractor/layer3/layer3.4/conv1/Conv + /model/teacher/feature_extractor/layer3/layer3.4/act1/Relu
+[10/15/2026-15:26:44] [I]       18.07       0.1754       0.1751       0.6   /model/teacher/feature_extractor/layer3/layer3.4/conv2/Conv + /model/teacher/feature_extractor/layer3/layer3.4/Add + /model/teacher/feature_extractor/layer3/layer3.4/act2/Relu
+[10/15/2026-15:26:44] [I]       17.53       0.1702       0.1700       0.5   /model/teacher/feature_extractor/layer3/layer3.5/conv1/Conv + /model/teacher/feature_extractor/layer3/layer3.5/act1/Relu
+[10/15/2026-15:26:44] [I]       18.66       0.1811       0.1700       0.6   /model/teacher/feature_extractor/layer3/layer3.5/conv2/Conv
+[10/15/2026-15:26:44] [I]        1.89       0.0184       0.0184       0.1   /model/decoder/conv_proj.1/conv_proj.1.1/Conv
+[10/15/2026-15:26:44] [I]        3.08       0.0299       0.0297       0.1   /model/decoder/conv_proj.2/conv_proj.2.1/Conv
+[10/15/2026-15:26:44] [I]        5.26       0.0510       0.0502       0.2   /model/decoder/conv_proj.3/conv_proj.3.1/Conv
+[10/15/2026-15:26:44] [I]        1.67       0.0162       0.0154       0.1   Reformatting CopyNode for Input Tensor 2 to {ForeignNode[/model/decoder/conv_proj.1/conv_proj.1.1/norm/ReduceMean.../model/Unsqueeze]}
+[10/15/2026-15:26:44] [I]        2.73       0.0265       0.0266       0.1   Reformatting CopyNode for Input Tensor 4 to {ForeignNode[/model/decoder/conv_proj.1/conv_proj.1.1/norm/ReduceMean.../model/Unsqueeze]}
+[10/15/2026-15:26:44] [I]        5.07       0.0492       0.0481       0.2   Reformatting CopyNode for Input Tensor 6 to {ForeignNode[/model/decoder/conv_proj.1/conv_proj.1.1/norm/ReduceMean.../model/Unsqueeze]}
+[10/15/2026-15:26:44] [I]        0.42       0.0041       0.0041       0.0   __myl_Move_myl479_0
+[10/15/2026-15:26:44] [I]        1.27       0.0123       0.0123       0.0   __myl_Mean_myl479_1
+[10/15/2026-15:26:44] [I]        4.85       0.0471       0.0471       0.1   __myl_SubMulMoveMean_myl479_2
+[10/15/2026-15:26:44] [I]        3.27       0.0317       0.0317       0.1   __myl_AddSqrtDivMulMulMoveAddMulSumAddReluMulSumMulSum_myl479_3
+[10/15/2026-15:26:44] [I]        0.53       0.0051       0.0051       0.0   __myl_ReshReshMulSqrtReshMaxDivSub_myl479_4
+[10/15/2026-15:26:44] [I]        0.63       0.0061       0.0061       0.0   __myl_Move_myl479_5
+[10/15/2026-15:26:44] [I]        1.69       0.0164       0.0164       0.1   __myl_Mean_myl479_6
+[10/15/2026-15:26:44] [I]       14.01       0.1361       0.1362       0.4   __myl_SubMulMoveMean_myl479_7
+[10/15/2026-15:26:44] [I]        3.81       0.0370       0.0369       0.1   __myl_MoveAddSqrtDivMulMulMoveAddMulSumMulSumMulMoveSum_myl479_10
+[10/15/2026-15:26:44] [I]        0.69       0.0067       0.0051       0.0   __myl_ReshReshReshMulSqrtMaxDivSub_myl479_11
+[10/15/2026-15:26:44] [I]        1.26       0.0122       0.0123       0.0   __myl_Move_myl479_12
+[10/15/2026-15:26:44] [I]        5.26       0.0510       0.0512       0.2   __myl_Mean_myl479_13
+[10/15/2026-15:26:44] [I]       18.80       0.1825       0.1823       0.6   __myl_SubMulMoveMean_myl479_14
+[10/15/2026-15:26:44] [I]        9.68       0.0939       0.0940       0.3   __myl_MoveAddSqrtDivMulMulMoveAddMulSumMulSumMulMoveSum_myl479_17
+[10/15/2026-15:26:44] [I]        0.53       0.0051       0.0051       0.0   __myl_ReshReshReshMulSqrtMaxDivSub_myl479_18
+[10/15/2026-15:26:44] [I]        1.60       0.0155       0.0133       0.0   /model/Resize_2
+[10/15/2026-15:26:44] [I]        1.77       0.0172       0.0133       0.1   /model/Resize_1
+[10/15/2026-15:26:44] [I]        2.52       0.0245       0.0175       0.1   /model/Resize
+[10/15/2026-15:26:44] [I]        4.20       0.0408       0.0410       0.1   __myl_AddAddAdd_myl492_0
+[10/15/2026-15:26:44] [I]        1.91       0.0186       0.0174       0.1   /model/Pad_944
+[10/15/2026-15:26:44] [I]      284.07       2.7580       2.6890       8.7   /model/Conv
+[10/15/2026-15:26:44] [I]        0.42       0.0041       0.0041       0.0   __myl_Move_myl498_0
+[10/15/2026-15:26:44] [I]        1.05       0.0102       0.0102       0.0   __myl_ReshReshAddDivAddMaxMinGtrMaxr_myl498_1
+[10/15/2026-15:26:44] [I]        1.27       0.0123       0.0123       0.0   __myl_ReshAddMulAddMaxMinGtr_myl498_2
+[10/15/2026-15:26:44] [I]     3283.22      31.8759      31.7206     100.0   Total
+[10/15/2026-15:26:44] [I] 
+[10/15/2026-15:26:44] [W] The engine uses 2 auxiliary streams, so the "Total" latency may not be accurate because some layers may have run in parallel!
+&&&& PASSED TensorRT.trtexec [TensorRT v110100] [b106] # C:\deps\TensorRT-11.1.0.106\bin\trtexec.exe --loadEngine=limr_print_672.fp16.672x672.onnx-6d2bcc2387623278.engine --dumpProfile --separateProfileRun --iterations=100 --warmUp=50 --duration=0 --useCudaGraph=disable

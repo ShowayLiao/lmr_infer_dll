@@ -1,0 +1,8 @@
+H:\trans\lmr_infer_dll\build\Release\limr_aux_bench.exe --mode dump-tensors --engines h:\trans\limr_aebad_1120.fp16.1120x1120.onnx-b63b56eaa37c1cb6.engine,H:\trans\lmr_infer_dll\reports\trt_precision_profiling\engines\limr_aebad_1120.fp16_full_default.engine,H:\trans\lmr_infer_dll\reports\trt_precision_profiling\engines\limr_aebad_1120.fp16_mixed_default.engine --ids fp32_prod,fp16_full,fp16_mixed --input-bytes H:\trans\lmr_infer_dll\run_aux\in\engine_1120.f32 --size 1120 --out-dir H:\trans\lmr_infer_dll\reports\trt_precision_profiling\tensors\1120
+
+输入 H:\trans\lmr_infer_dll\run_aux\in\engine_1120.f32 = 15052800 字节
+  已导出 fp32_prod 的输出张量
+  已导出 fp16_full 的输出张量
+  已导出 fp16_mixed 的输出张量
+导出完成 -> H:\trans\lmr_infer_dll\reports\trt_precision_profiling\tensors\1120
+

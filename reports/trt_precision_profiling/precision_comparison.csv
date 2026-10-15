@@ -1,0 +1,7 @@
+resolution,variant,actual_aux,engine_p50_ms,engine_p95_ms,engine_speedup_vs_fp32,dll_p50_ms,dll_speedup_vs_fp32,engine_device_mem_mib,anomaly_map_max_abs_err,anomaly_map_mean_abs_err,anomaly_map_max_rel_err,pred_score_ref,pred_score_cmp,pred_score_abs_diff,pred_label_agree,pred_mask_mismatch_pixels,pred_mask_total_pixels,pred_mask_iou,flip_anomaly_mean,anomaly_map_ref_nonfinite,anomaly_map_cmp_nonfinite
+1120,fp16_full,2,43.261,45.213,2.0064,47.826,1.9274,271.56,0.7857490926980972,0.13779216173036044,3.6674248085721826,1.0,1.0,0.0,1,185126,1254400,0.60494,0.4034488718758819,0,0
+1120,fp16_mixed,2,45.614,47.705,1.9029,50.473,1.8263,275.15,0.7857490926980972,0.1371928780883484,3.6674248085721826,1.0,1.0,0.0,1,183699,1254400,0.606815,0.4034598060384817,0,0
+1120,fp32_prod,2,86.8,88.994,1.0,92.181,1.0,677.1,-,-,-,-,-,-,-,-,-,-,-,-,-
+672,fp16_full,2,16.551,18.231,1.8771,21.006,1.7357,97.76,nan,nan,nan,0.8214995861053467,0.0,0.8214995861053467,0,24470,451584,0.0,0.5789811501490324,0,451584
+672,fp16_mixed,1,17.89,19.469,1.7366,22.529,1.6184,99.05,nan,nan,nan,0.8214995861053467,0.0,0.8214995861053467,0,24470,451584,0.0,0.5789811501490324,0,451584
+672,fp32_prod,2,31.068,32.943,1.0,36.46,1.0,260.13,-,-,-,-,-,-,-,-,-,-,-,-,-

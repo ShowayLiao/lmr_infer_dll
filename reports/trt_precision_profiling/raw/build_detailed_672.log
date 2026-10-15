@@ -1,0 +1,28 @@
+==== limr_aux_builder ====
+ONNX        : H:/trans/limr_print_672.onnx
+ONNX SHA256 : f3c61213e6747e7e3a88e759f81905abecca35dc693b3d67302a9b35a7661e48
+输入边长     : 672x672
+精度         : FP16
+GPU         : NVIDIA GeForce RTX 3060 (sm_86, 12287 MiB, 8.6 driver API)
+CUDA        : runtime 12040, driver 13030
+TensorRT    : 11.1.0.106
+输出目录     : H:\trans\lmr_infer_dll\reports\trt_precision_profiling\engines
+
+---- P: maxAuxStreams=(不设置，用 TRT 默认启发式) ----
+[INFO] Builder profilingVerbosity set to kDETAILED
+[INFO] Optimization profile configured
+[INFO] Engine saved to: reports/trt_precision_profiling/engines\limr_print_672_default_detailed.engine (106406180 bytes)
+[INFO] Engine path: reports/trt_precision_profiling/engines\limr_print_672_default_detailed.engine
+[INFO] TensorRT 11.1.0 (build 106), CUDA runtime 12040
+[INFO] Engine actual aux streams: 2 (getNbAuxStreams)
+[INFO] Engine device memory (upper bound): 260.128 MiB
+[INFO]   IN  input [1,3,672,672] fp32
+[INFO]   OUT pred_score [1] fp32
+[INFO]   OUT pred_label [1] bool
+[INFO]   OUT anomaly_map [1,672,672] fp32
+[INFO]   OUT pred_mask [1,672,672] bool
+  -> reports/trt_precision_profiling/engines\limr_print_672_default_detailed.engine  (101.477 MiB, 111.044 s)
+  -> reports/trt_precision_profiling/engines\limr_print_672_default_detailed.json
+  actual aux streams = 2 / requested -1
+
+完成：全部 1 组引擎已生成

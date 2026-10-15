@@ -1,0 +1,79 @@
+resolution,engine_kind,kind,name,layer_count,total_ms,pct_of_profile_sum
+1120,prod,module_group,Student,165,3170.9500,36.1177
+1120,prod,module_group,Myelin 融合块,132,2460.2200,28.0223
+1120,prod,module,Myelin 融合块 (待归因),132,2460.2200,28.0223
+1120,prod,module_group,Teacher,30,1529.5700,17.4221
+1120,prod,module,Teacher (ResNet backbone),30,1529.5700,17.4221
+1120,prod,module,Student Stage2,37,883.5600,10.0639
+1120,prod,module,Student Stage3,67,842.9200,9.6010
+1120,prod,module_group,后处理,5,805.0200,9.1693
+1120,prod,module,后处理/异常图 (/model 顶层),5,805.0200,9.1693
+1120,prod,module,Student Stage1,6,790.8200,9.0076
+1120,prod,module_group,Decoder,9,633.8600,7.2198
+1120,prod,module,Decoder (FPN),9,633.8600,7.2198
+1120,prod,module,Student Stage4,51,359.1600,4.0909
+1120,prod,module,Student Stage0,3,264.9700,3.0181
+1120,prod,module_group,数据重排/转换,11,166.5900,1.8975
+1120,prod,module,数据重排/转换 (Reformat),11,166.5900,1.8975
+1120,prod,module,Student Stem,1,29.5200,0.3362
+1120,prod,module_group,预处理,1,13.2900,0.1514
+1120,prod,module,引擎内置预处理 (/pre_processor),1,13.2900,0.1514
+1120,detailed,module_group,Student,259,4946.5500,56.3982
+1120,detailed,module_group,Teacher,31,1529.7900,17.4419
+1120,detailed,module,Teacher (ResNet backbone),31,1529.7900,17.4419
+1120,detailed,module_group,Decoder,41,1383.5800,15.7749
+1120,detailed,module,Decoder (FPN),41,1383.5800,15.7749
+1120,detailed,module,Student Stage2,59,1323.2500,15.0871
+1120,detailed,module,Student Stage1,10,1148.8400,13.0985
+1120,detailed,module,Student Stage3,103,1076.7200,12.2762
+1120,detailed,module,Student Stage4,80,887.3600,10.1173
+1120,detailed,module_group,后处理,10,824.7500,9.4034
+1120,detailed,module,后处理/异常图（/model 顶层）,10,824.7500,9.4034
+1120,detailed,module,Student Stage0,5,436.6200,4.9781
+1120,detailed,module,Student Stem,2,73.7600,0.8410
+1120,detailed,module_group,跨模块融合,5,50.9100,0.5805
+1120,detailed,module,跨模块融合（Decoder+后处理）,2,38.8900,0.4434
+1120,detailed,module_group,预处理,5,35.1800,0.4011
+1120,detailed,module,引擎内置预处理,5,35.1800,0.4011
+1120,detailed,module,跨模块融合（Decoder+后处理+Teacher）,1,6.2700,0.0715
+1120,detailed,module,跨模块融合（未归类+后处理）,1,3.4500,0.0393
+1120,detailed,module,跨模块融合（后处理+未归类）,1,2.3000,0.0262
+672,prod,module_group,Student,165,1269.0600,38.6520
+672,prod,module_group,Myelin 融合块,132,897.9800,27.3499
+672,prod,module,Myelin 融合块 (待归因),132,897.9800,27.3499
+672,prod,module_group,Teacher,30,534.8900,16.2912
+672,prod,module,Teacher (ResNet backbone),30,534.8900,16.2912
+672,prod,module,Student Stage2,37,354.2000,10.7879
+672,prod,module,Student Stage3,67,346.8700,10.5647
+672,prod,module_group,后处理,5,291.8700,8.8895
+672,prod,module,后处理/异常图 (/model 顶层),5,291.8700,8.8895
+672,prod,module,Student Stage1,6,276.8300,8.4315
+672,prod,module_group,Decoder,9,234.0900,7.1297
+672,prod,module,Decoder (FPN),9,234.0900,7.1297
+672,prod,module,Student Stage4,51,185.0000,5.6346
+672,prod,module,Student Stage0,3,95.1400,2.8977
+672,prod,module_group,数据重排/转换,17,50.0500,1.5244
+672,prod,module,数据重排/转换 (Reformat),17,50.0500,1.5244
+672,prod,module,Student Stem,1,11.0200,0.3356
+672,prod,module_group,预处理,1,5.3600,0.1633
+672,prod,module,引擎内置预处理 (/pre_processor),1,5.3600,0.1633
+672,detailed,module_group,Student,274,1908.7800,57.8797
+672,detailed,module_group,Teacher,30,547.1400,16.5909
+672,detailed,module,Teacher (ResNet backbone),30,547.1400,16.5909
+672,detailed,module_group,Decoder,43,505.0500,15.3146
+672,detailed,module,Decoder (FPN),43,505.0500,15.3146
+672,detailed,module,Student Stage2,61,504.9600,15.3118
+672,detailed,module,Student Stage3,108,466.4500,14.1441
+672,detailed,module,Student Stage1,10,423.4000,12.8387
+672,detailed,module,Student Stage4,88,326.5100,9.9007
+672,detailed,module_group,后处理,10,303.3700,9.1991
+672,detailed,module,后处理/异常图（/model 顶层）,10,303.3700,9.1991
+672,detailed,module,Student Stage0,5,159.4200,4.8341
+672,detailed,module,Student Stem,2,28.0400,0.8503
+672,detailed,module_group,跨模块融合,5,19.1200,0.5798
+672,detailed,module_group,预处理,3,14.3800,0.4360
+672,detailed,module,引擎内置预处理,3,14.3800,0.4360
+672,detailed,module,跨模块融合（Decoder+后处理）,2,13.5400,0.4106
+672,detailed,module,跨模块融合（Decoder+后处理+Teacher）,1,3.1600,0.0958
+672,detailed,module,跨模块融合（未归类+后处理）,1,1.3700,0.0415
+672,detailed,module,跨模块融合（后处理+未归类）,1,1.0500,0.0318
