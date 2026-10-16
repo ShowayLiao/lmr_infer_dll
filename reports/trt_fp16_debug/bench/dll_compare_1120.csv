@@ -1,0 +1,3 @@
+resolution,mode_setting,ref_id,cmp_id,mask_mismatch_pixels,mask_total_pixels,mask_mismatch_ratio,score_ref,score_cmp,score_abs_diff,label_ref,label_cmp,label_equal
+1120,mask_mode=0(pred_mask),limr_aebad_1120_default_detailed,limr_aebad_1120.fp16_minfix_default,8351,1254400,0.6657,1.000000,0.993164,0.006836,1,1,1
+1120,mask_mode=1(thr=0.5),limr_aebad_1120_default_detailed,limr_aebad_1120.fp16_minfix_default,8351,1254400,0.6657,1.000000,0.993164,0.006836,1,1,1

@@ -1,0 +1,9 @@
+manifest,group,n,n_with_color,max_abs_R_minus_B
+dataset_manifest_print1.csv,(全部),59,0,0
+dataset_manifest_print1.csv,test,44,0,0
+dataset_manifest_print1.csv,train,15,0,0
+dataset_manifest_workshop.csv,(全部),48,0,0
+dataset_manifest_workshop.csv,jinshu,12,0,0
+dataset_manifest_workshop.csv,nilong,12,0,0
+dataset_manifest_workshop.csv,sugang,12,0,0
+dataset_manifest_workshop.csv,zhusu,12,0,0

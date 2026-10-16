@@ -875,6 +875,169 @@ int runDllCompareMode(const std::vector<std::string>& enginePaths, const std::st
 }
 
 // ---------------------------------------------------------------------------
+// 模式 6：全数据集批处理（走真实 DLL，逐样本落 CSV）
+//
+// H1-F1 需要的是「整个数据集上 fp32 参考 vs fp16 MinFix」的逐样本结果，而不是
+// 单张图的对比。这里与 dll-compare 用完全相同的推理路径（真实 lmr_infer.dll，
+// 真实 NPP 缩放 + layoutConvertNorm），区别只有两点：
+//
+//   1. 每个引擎只创建一次上下文并复用 —— dll-compare 每次调用都 create/destroy，
+//      几十张图会把引擎重复加载上百次，光反序列化就是几十分钟。
+//   2. 输入来自冻结清单（frozen/dataset_manifest.csv），逐样本记录 split 与
+//      图像级标签，便于下游直接算 AUROC/AUPR/F1Max/PB5。
+//
+// 输入是 prepare_dataset.py 解码出来的裸 BGR，尺寸取自清单的 w/h：两组精度拿到
+// 的字节完全相同，差异只可能来自引擎本身。
+
+struct ManifestRow {
+    std::string id, rawPath, split;
+    std::string rawPathAlt;  // 可选的「第二份输入」：cmp 组读这份，用来做输入敏感性对照
+    int w = 0, h = 0, gtLabel = 0;
+};
+
+std::vector<ManifestRow> readManifest(const std::string& path) {
+    std::ifstream in(path);
+    if (!in) fail("找不到清单: " + path);
+    std::vector<ManifestRow> rows;
+    std::string line;
+    bool header = true;
+    while (std::getline(in, line)) {
+        if (line.empty()) continue;
+        if (header) { header = false; continue; }  // id,raw_bgr,w,h,split,gt_label[,raw_bgr_alt]
+        std::stringstream ls(line);
+        std::vector<std::string> cells;
+        std::string c;
+        while (std::getline(ls, c, ',')) cells.push_back(c);
+        if (cells.size() < 6) continue;
+        ManifestRow r;
+        r.id = cells[0];
+        r.rawPath = cells[1];
+        r.w = std::atoi(cells[2].c_str());
+        r.h = std::atoi(cells[3].c_str());
+        r.split = cells[4];
+        r.gtLabel = std::atoi(cells[5].c_str());
+        if (cells.size() >= 7) r.rawPathAlt = cells[6];
+        rows.push_back(r);
+    }
+    if (rows.empty()) fail("清单为空: " + path);
+    return rows;
+}
+
+// threshold 只影响 mask_mode=1（DLL 侧对 anomaly_map 做阈值化）；
+// mask_mode=0 取的是图内 pred_mask，其阈值 0.5 写死在 ONNX 里（/post_processor/Greater_1），
+// 因此 threshold=0.5 时两档 mask_mode 在数学上等价、结果必然逐行相同 —— 要让 mask_mode
+// 成为独立对照轴，必须给一个非 0.5 的 threshold。CSV 里记下 threshold 以免事后无法分辨。
+int runBatchDllMode(const std::vector<std::string>& enginePaths, const std::string& refPath,
+                    const std::string& manifestPath, int size, const std::vector<int>& maskModes,
+                    const std::string& csvPath, float threshold = 0.5f) {
+    auto idOf = [](const std::string& p) { return std::filesystem::path(p).stem().string(); };
+
+    // 不去重：--ref 与 --engines 传同一个引擎是合法用法（同引擎换输入做敏感性对照）。
+    // 之前去重会让这种调用一行都不产出，CSV 静默为空 —— 排查成本很高，所以显式保留。
+    std::vector<std::string> order;
+    order.push_back(refPath);
+    for (const auto& p : enginePaths) order.push_back(p);
+
+    std::vector<ManifestRow> rows = readManifest(manifestPath);
+    std::cout << "清单 " << manifestPath << " = " << rows.size() << " 个样本" << std::endl;
+
+    std::vector<LmrContext*> ctxs;
+    for (const auto& path : order) {
+        LmrContext* ctx = lmr_create(path.c_str(), size, size, size, size, threshold);
+        if (!ctx) fail("lmr_create 返回 NULL（引擎与声明尺寸不符）: " + path);
+        ctxs.push_back(ctx);
+        std::cout << "  已加载引擎 " << idOf(path) << std::endl;
+    }
+
+    CsvWriter csv(csvPath,
+                  "split,gt_label,id,image_w,image_h,size,mask_mode,threshold,ref_id,cmp_id,"
+                  "score_ref,score_cmp,score_diff,mask_mismatch,mask_total,mask_mismatch_pct,"
+                  "mask_ref_pixels,mask_cmp_pixels,label_ref,label_cmp,label_equal");
+
+    std::vector<uint8_t> mask(static_cast<size_t>(size) * size, 0);
+    int violations = 0;
+    size_t done = 0;
+
+    for (const ManifestRow& row : rows) {
+        TestImage image;
+        if (!loadRawBgr(row.rawPath, row.w, row.h, image)) {
+            fail("读不出裸 BGR（清单尺寸与实际字节数不符）: " + row.rawPath);
+        }
+        TestImage imageAlt;
+        const bool hasAlt = !row.rawPathAlt.empty();
+        if (hasAlt && !loadRawBgr(row.rawPathAlt, row.w, row.h, imageAlt)) {
+            fail("读不出第二份输入: " + row.rawPathAlt);
+        }
+
+        for (int maskMode : maskModes) {
+            std::vector<DllOutput> outputs;
+            for (size_t k = 0; k < ctxs.size(); ++k) {
+                // 第 0 个（ref）读原始输入；其余组在有第二份输入时读第二份。
+                const TestImage& fed = (hasAlt && k > 0) ? imageAlt : image;
+                lmr_set_mask_mode(ctxs[k], maskMode);
+                DllOutput out;
+                out.mask.assign(mask.size(), 0);
+                // 首图第一遍含惰性初始化（cuDNN/工作区分配），多跑一遍再取结果；
+                // 之后的样本只跑一遍，避免把 59 张图都算两遍。
+                const int passes = (done == 0 && maskMode == maskModes.front()) ? 2 : 1;
+                for (int p = 0; p < passes; ++p) {
+                    if (lmr_infer(ctxs[k], fed.bgr.data(), fed.w, fed.h, out.mask.data(),
+                                  &out.score, &out.label) != 0) {
+                        fail("lmr_infer 失败: " + order[k]);
+                    }
+                }
+                outputs.push_back(std::move(out));
+            }
+
+            const DllOutput& ref = outputs.front();
+            size_t refPixels = 0;
+            for (uint8_t v : ref.mask) if (v) ++refPixels;
+
+            for (size_t k = 1; k < outputs.size(); ++k) {
+                const DllOutput& cmp = outputs[k];
+                size_t mismatch = 0, cmpPixels = 0;
+                for (size_t i = 0; i < ref.mask.size(); ++i) {
+                    if (ref.mask[i] != cmp.mask[i]) ++mismatch;
+                    if (cmp.mask[i]) ++cmpPixels;
+                }
+                const double ratio = ref.mask.size()
+                    ? static_cast<double>(mismatch) / ref.mask.size() * 100.0 : 0.0;
+                const double scoreDiff = std::fabs(static_cast<double>(ref.score) - cmp.score);
+                const bool labelEqual = ref.label == cmp.label;
+                if (!labelEqual) ++violations;
+
+                csv.row({row.split, std::to_string(row.gtLabel), row.id,
+                         std::to_string(row.w), std::to_string(row.h), std::to_string(size),
+                         std::to_string(maskMode), fmt(threshold, 4), idOf(order.front()),
+                         idOf(order[k]) + (hasAlt ? "__altinput" : ""),
+                         fmt(ref.score, 6), fmt(cmp.score, 6), fmt(scoreDiff, 6),
+                         std::to_string(mismatch), std::to_string(ref.mask.size()), fmt(ratio, 4),
+                         std::to_string(refPixels), std::to_string(cmpPixels),
+                         std::to_string(ref.label), std::to_string(cmp.label),
+                         labelEqual ? "1" : "0"});
+            }
+        }
+
+        if (++done % 10 == 0 || done == rows.size()) {
+            std::cout << "  已完成 " << done << "/" << rows.size() << " 个样本" << std::endl;
+        }
+    }
+
+    csv.flush();
+    for (LmrContext* c : ctxs) lmr_destroy(c);
+
+    std::cout << "batch-dll: " << rows.size() << " 个样本 × " << maskModes.size()
+              << " 个 mask_mode (threshold=" << fmt(threshold, 4) << ")，label 不一致 "
+              << violations << " 次" << std::endl;
+    if (threshold == 0.5f) {
+        std::cout << "  [提示] threshold=0.5 时 mask_mode 0 与 1 等价（图内 pred_mask 就是 "
+                     "anomaly_map > 0.5），两档结果必然逐行相同；要单独考察阈值敏感性请用 "
+                     "--threshold <非0.5> 配合 --mask-modes 1。" << std::endl;
+    }
+    return violations ? 1 : 0;
+}
+
+// ---------------------------------------------------------------------------
 // 模式 5：把各引擎的原始输出张量导出成裸文件
 //
 // 精度审计需要的东西（Mask IoU、阈值附近翻转、分数排序变化）都不是单值统计量，
@@ -898,7 +1061,11 @@ int runDumpTensorsMode(const std::vector<std::string>& enginePaths,
                        int resolution, const std::string& outDir) {
     BenchLogger logger;
     std::filesystem::create_directories(outDir);
-    std::ofstream manifest(std::filesystem::path(outDir) / "manifest.jsonl");
+    // 追加模式：多次调用（例如先导 fp32 基准、后导 fp16 变体）落在同一个目录时，
+    // 默认的截断模式会把先前引擎的清单行悄悄删掉，分析脚本随后报"参考 id 不在 dump 里"。
+    // 追加写入保证同一目录里的对照关系不会因为调用顺序而丢失。
+    std::ofstream manifest(std::filesystem::path(outDir) / "manifest.jsonl",
+                           std::ios::app);
     if (!manifest) fail("无法写入 manifest: " + outDir);
 
     for (size_t ei = 0; ei < enginePaths.size(); ++ei) {
@@ -916,8 +1083,17 @@ int runDumpTensorsMode(const std::vector<std::string>& enginePaths,
             if (t.isInput) continue;
             checkCuda(cudaMemcpy(t.host.data(), t.device, t.bytes, cudaMemcpyDeviceToHost),
                       "输出 D2H: " + t.name);
+            // 诊断引擎的张量名是 ONNX 全路径（含 '/'），直接落盘会因为目录不存在
+            // 而 "无法写入张量文件"。统一把路径分隔符与其它非法字符换成 '_'，
+            // manifest 里保留原始名字，反查不受影响。
+            std::string safeName = t.name;
+            for (char& c : safeName) {
+                const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                                (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '_';
+                if (!ok) c = '_';
+            }
             std::ostringstream fn;
-            fn << id << "__" << t.name << ".bin";
+            fn << id << "__" << safeName << ".bin";
             std::ofstream out(std::filesystem::path(outDir) / fn.str(), std::ios::binary);
             if (!out) fail("无法写入张量文件: " + fn.str());
             out.write(reinterpret_cast<const char*>(t.host.data()),
@@ -928,8 +1104,11 @@ int runDumpTensorsMode(const std::vector<std::string>& enginePaths,
                      << jsonEscape(fn.str())
                      << "\",\"bytes\":" << t.bytes << ",\"shape\":\""
                      << jsonEscape(dimsToString(t.dims)) << "\",\"dtype\":\""
+                     // kHALF 也要认出来：诊断引擎会把 fp16 中间张量声明成图输出，
+                     // 落到 "other" 的话下游分析脚本会整行跳过（等于没 dump）。
                      << (t.type == nvinfer1::DataType::kFLOAT ? "float32"
-                         : t.type == nvinfer1::DataType::kBOOL ? "bool8" : "other")
+                         : t.type == nvinfer1::DataType::kBOOL ? "bool8"
+                         : t.type == nvinfer1::DataType::kHALF ? "float16" : "other")
                      << "\",\"resolution\":" << resolution
                      << ",\"actual_aux\":" << e.actual_aux << "}\n";
         }
@@ -952,6 +1131,10 @@ void printUsage() {
         "                  [--repeats <N>]\n"
         "  --mode dll-compare  --engines <...> --ref <a0.engine> --image <bmp|raw> ^\n"
         "                      --image-size <WxH> --size <N>   （比对 DLL 最终 mask/score/label）\n"
+        "  --mode batch-dll  --engines <...> --ref <a0.engine> --manifest <manifest.csv> ^\n"
+        "                    --size <N> [--mask-modes 0,1] [--threshold 0.5] --csv <out.csv>\n"
+        "                    （全数据集跑真实 DLL，逐样本落 CSV；清单由\n"
+        "                      reports/trt_fp16_minfix_validation/tools/prepare_dataset.py 生成）\n"
         "\n"
         "  公共：--iters <N> --warmup <N> --rounds <N> --csv <path>\n"
         "  --input-bytes 原始 float32 NCHW 输入（RGB 顺序、已归一化到网络输入值域），\n"
@@ -962,8 +1145,9 @@ void printUsage() {
 
 int main(int argc, char** argv) {
     std::string mode, enginePath, enginesCsv, refPath, inputPath, imagePath, csvPath, id = "A?",
-                imageSize, outDir, idsCsv;
+                imageSize, outDir, idsCsv, manifestPath, maskModesCsv = "0,1";
     int size = 0, maxAux = -1, iters = 300, warmup = 100, rounds = 3, repeats = 5;
+    float batchThreshold = 0.5f;   // 仅 batch-dll 的 mask_mode=1 用；默认 0.5 与既有行为一致
 
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
@@ -991,6 +1175,9 @@ int main(int argc, char** argv) {
         else if (arg == "--csv")        csvPath = next("--csv");
         else if (arg == "--out-dir")    outDir = next("--out-dir");
         else if (arg == "--ids")        idsCsv = next("--ids");
+        else if (arg == "--manifest")   manifestPath = next("--manifest");
+        else if (arg == "--mask-modes") maskModesCsv = next("--mask-modes");
+        else if (arg == "--threshold")  batchThreshold = static_cast<float>(std::atof(next("--threshold").c_str()));
         else if (arg == "-h" || arg == "--help") { printUsage(); return 0; }
         else { std::cerr << "未知参数: " << arg << std::endl; printUsage(); return 2; }
     }
@@ -1027,10 +1214,32 @@ int main(int argc, char** argv) {
                               csvPath.empty() ? "correctness.csv" : csvPath);
     }
 
-    // dll-compare 用 --engines 列表，不需要单个 --engine
-    if (enginePath.empty() && mode != "dll-compare") {
+    // dll-compare / batch-dll 用 --engines 列表，不需要单个 --engine
+    if (enginePath.empty() && mode != "dll-compare" && mode != "batch-dll") {
         printUsage();
         return 2;
+    }
+
+    if (mode == "batch-dll") {
+        if (enginesCsv.empty() || refPath.empty() || manifestPath.empty() || size <= 0) {
+            printUsage();
+            return 2;
+        }
+        std::vector<std::string> paths;
+        std::stringstream es(enginesCsv);
+        std::string one;
+        while (std::getline(es, one, ',')) {
+            if (!one.empty()) paths.push_back(one);
+        }
+        std::vector<int> maskModes;
+        std::stringstream ms(maskModesCsv);
+        std::string m;
+        while (std::getline(ms, m, ',')) {
+            if (!m.empty()) maskModes.push_back(std::atoi(m.c_str()));
+        }
+        if (maskModes.empty()) maskModes = {0, 1};
+        return runBatchDllMode(paths, refPath, manifestPath, size, maskModes,
+                               csvPath.empty() ? "batch_dll.csv" : csvPath, batchThreshold);
     }
 
     if (mode == "engine" || mode == "engine-graph") {

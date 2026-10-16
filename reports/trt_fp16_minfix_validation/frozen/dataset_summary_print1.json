@@ -1,0 +1,15 @@
+{
+  "dataset": "print1",
+  "root": "h:/LiMR-/datasets/print/print1",
+  "n_samples": 59,
+  "n_labeled": 59,
+  "n_normal": 20,
+  "n_anomalous": 39,
+  "by_group": {
+    "test/defective": 39,
+    "test/good": 5,
+    "train/good": 15
+  },
+  "pixel_gt": false,
+  "note": "print1 无 ground_truth/，只能出图像级指标（AUROC/AUPR/F1Max/PB5）；像素级指标（Pixel AUROC/F1、AUPRO、Mask IoU）在本数据集上不可能计算。"
+}

@@ -1,0 +1,4 @@
+resolution,id,mode,round,iters,mean_ms,p50_ms,p95_ms,std_ms,min_ms,max_ms,actual_aux,engine_device_mem_mib,mem_consumed_create_mib,mem_consumed_warmup_mib,image_w,image_h,input_w,input_h
+1120,fp32,engine_gpu,1,300,86.129,85.890,89.127,1.632,83.495,91.935,2,727.34,884.00,-,-,-,-,-
+1120,fp32,engine_gpu,2,300,86.727,86.518,89.915,1.696,83.695,94.095,2,727.34,884.00,-,-,-,-,-
+1120,fp32,engine_gpu,3,300,86.927,86.811,89.724,1.598,84.065,93.633,2,727.34,884.00,-,-,-,-,-

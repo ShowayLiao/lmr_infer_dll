@@ -1,0 +1,16 @@
+{
+  "dataset": "workshop",
+  "root": "h:/LiMR-/datasets/各分厂漏检和难以检测示例",
+  "n_samples": 48,
+  "n_labeled": 0,
+  "n_normal": 0,
+  "n_anomalous": 0,
+  "by_group": {
+    "jinshu": 12,
+    "nilong": 12,
+    "sugang": 12,
+    "zhusu": 12
+  },
+  "pixel_gt": false,
+  "note": "各分厂示例无标签（gt_label=-1）：只能衡量「两个引擎在同一份真实输入上的一致性」与动态范围，不能得出精度指标。"
+}

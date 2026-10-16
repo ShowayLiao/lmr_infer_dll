@@ -1,0 +1,104 @@
+# H1-F1 容差提案
+#
+# 【状态】提案（proposal）。**未获用户/产线负责人确认，不得当作放行标准使用。**
+#         本文件的作用是把「观察到多少偏差」变成「可讨论的门限候选」，并显式记录
+#         这些门限能否把合格组与淘汰组分开 —— 而不是宣布它们已被接受。
+#
+status: 提案，未获确认
+frozen_at: "2026-10-16"
+evidence_dir: reports/trt_fp16_minfix_validation/bench/
+all_numbers_from: 真实 DLL 路径（lmr_create/lmr_infer），同一进程同一 CUDA stream，ref 与 cmp 读同一份 .bgr 字节
+
+# 这个容差的适用边界 —— 三条都成立才成立
+scope:
+  compares: "fp16 引擎 vs fp32 引擎（同 ONNX、同权重、同尺寸）"
+  does_not_compare: "不等于「模型正确」：fp32 引擎相对 PyTorch 的误差本轮未测，不在本容差覆盖范围内"
+  does_not_cover:
+    - "未出现过的输入分布（当前全部语料是严格灰度，见 bench/input_color_content.csv）"
+    - "含真实彩色内容的输入（R/B 顺序差异在该条件下不可观测）"
+    - "AeBAD_S / 1120 评测集上的精度（缺数据集，见 contract.json 的 known_gaps）"
+
+# 实测偏差（全部来自 CSV 原始行，非人工誊抄）
+observed:
+  score_abs_diff:
+    unit: "|score_fp16 - score_fp32|，score 为图内 Clip 后的 [0,1] 归一化分数"
+    fp16_minfix:
+      print1_672:        {n: 59, mean: 0.001259, max: 0.005689}
+      workshop_672:      {n: 48, mean: 0.002907, max: 0.022989}
+      workshop_1120:     {n: 48, mean: 0.003480, max: 0.017643}
+    fp16_full:
+      print1_672:        {n: 59, mean: 0.524801, max: 1.000000}
+      workshop_672:      {n: 48, mean: 0.622649, max: 0.966545}
+      workshop_1120:     {n: 48, mean: 0.098498, max: 0.570887}
+
+  label_flips:
+    fp16_minfix: {print1_672: "0/59", workshop_672: "0/48", workshop_1120: "0/48"}
+    fp16_full:   {print1_672: "21/59（全部发生在正常样本上）", workshop_672: "33/48", workshop_1120: "2/48"}
+
+  mask_area_ratio:
+    definition: "cmp 掩膜像素 / ref 掩膜像素；只统计 ref 掩膜非空的行"
+    fp16_minfix:
+      print1_672:    {n: 76, median: 0.9399, min: 0.8701, max: 0.9551, "偏小/偏大": "76/0"}
+      workshop_672:  {n: 96, median: 0.9500, min: 0.7945, max: 0.9869, "偏小/偏大": "96/0"}
+      workshop_1120: {n: 96, median: 0.9986, min: 0.9855, max: 1.0083, "偏小/偏大": "64/32"}
+    fp16_full:
+      print1_672:    {n: 76, median: 50.5024, min: 42.6304, max: 3926.8174}
+      workshop_672:  {n: 96, median: 0.0000, min: 0.0000, max: 753.8965}
+      workshop_1120: {n: 96, median: 1.7075, min: 1.1701, max: 2.3818}
+    note: "672 上 fp16_minfix 的掩膜**一致偏小**（76/76、96/96 全部变小，中位约 -6%/-5%），是系统性方向而非随机噪声；1120 上几乎对称。"
+
+  mask_relative_disagreement:
+    definition: "不一致像素 / 两掩膜并集（Jaccard 分歧率），只统计 ref 掩膜非空的行。"
+                    "**不要用 batch-dll 自带的 mask_mismatch_pct（分母是整幅图）作为一致性判据** ——"
+                    "在 print1@672 上它给出 0.0621%，而正确口径是 3.3747%，差两个数量级，"
+                    "原因是分母被整图稀释、且空掩膜行（平凡相等）拉低均值。"
+    fp16_minfix:
+      print1_672:    {mean: 0.033747, max: 0.074627}
+      workshop_672:  {mean: 0.039905, max: 0.129344}
+      workshop_1120: {mean: 0.010951, max: 0.025407}
+    fp16_full:
+      print1_672:    {mean: 127.8924, max: 1962.9087}
+      workshop_672:  {mean: 153.7039, max: 376.4482}
+      workshop_1120: {mean: 0.324401, max: 0.696604}
+
+  near_threshold_margin:
+    purpose: "只有当 |score_fp32 - 0.5| <= 实测最大偏差时，样本才可能被 fp16 推到另一侧；据此量化翻转余量。"
+    closest_sample_1120: {
+      id: nilong__20251013000004089737001,
+      score_ref: 0.493473, label_ref: 0, margin: 0.006527,
+      score_cmp_minfix: 0.475830, delta: 0.017643,
+      outcome: "未翻转，且**是因为偏差恰好朝远离阈值的方向**（0.4758 更小）。"
+               "若同幅偏差朝上则为 0.5111 > 0.5，必然翻转。"
+    }
+    reading: "「0 次翻转」不等于「0 风险」：1120 上最紧的一条余量（0.0065）已经小于该臂的实测最大偏差（0.0176），"
+             "存活依赖于偏差符号。这是本臂已知的最薄边界，不应用 0 翻转来表述为安全裕度充足。"
+
+# 提案门限。取值原则：必须能同时(a) 接受 fp16_minfix 的全部实测样本、(b) 拒绝 fp16_full。
+proposed_tolerance:
+  score_abs_diff_max: 0.05
+    # 实测 minfix 最大 0.022989（1.2x 余量）；fp16_full 在三个批次上无一通过
+  label_flips_max: 0
+  mask_area_ratio_range: [0.75, 1.10]
+    # minfix 全局 0.7945~1.0083 全通过；fp16_full@1120 最小 1.1701 全部出界
+  mask_relative_disagreement_max: 0.15
+    # minfix 全局最大 0.129344 通过；fp16_full@1120 最小均值 0.3244 全部出界
+
+discrimination_check:
+  finding: "**1120 上只卡分数无法判别**：fp16_full 有 60.4% 的行满足 |Δscore| <= 0.05（0.03 门限下也有 47.9%），"
+           "原因是 1120 的 fp16_full 是「静默失真」而非「响亮崩溃」（2/48 翻转、面积比 1.49）。"
+  conclusion: "因此掩膜判据（面积比 + 相对分歧）不是可选加分项，而是 1120 放行的必要判据；"
+              "1120 上最锐利的分离器是相对分歧（minfix 2.54% vs full 32.4%，约 12 倍）。"
+
+open_questions_for_owner:
+  - "0.05 / [0.75,1.10] / 0.15 这三条门限是提案值，需产线负责人确认；本轮不据此放行任何引擎。"
+  - "672 上 fp16_minfix 掩膜一致偏小约 5~6%：若下游用掩膜面积做判定/统计，这个方向性偏差是否需要补偿？"
+    "注意 mask_mode 0 的阈值 0.5 写死在 ONNX (/post_processor/Greater_1)，不能靠调阈值补偿。"
+  - "1120 最薄余量 0.0065 < 实测偏差 0.0176：是否要求对「贴近 0.5」的样本做逐例复核，而非只看翻转计数？"
+  - "本容差只覆盖 fp16 vs fp32 引擎；fp32 引擎 vs PyTorch 的误差未测，是否需要另立任务？"
+
+generated_from:
+  - bench/batch_print_672.csv
+  - bench/batch_workshop_672.csv
+  - bench/batch_workshop_1120.csv
+  - bench/mask_robustness.md
+  - bench/threshold_sweep_print_672_t{0.2,0.3,0.5,0.7,0.8}.csv

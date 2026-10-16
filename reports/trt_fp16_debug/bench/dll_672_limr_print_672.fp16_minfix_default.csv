@@ -1,0 +1,4 @@
+resolution,id,mode,round,iters,mean_ms,p50_ms,p95_ms,std_ms,min_ms,max_ms,actual_aux,engine_device_mem_mib,mem_consumed_create_mib,mem_consumed_warmup_mib,image_w,image_h,input_w,input_h
+672,limr_print_672.fp16_minfix_default,dll_e2e,1,300,22.948,22.745,24.841,0.946,21.460,26.265,2,108.10,196.00,28.00,3024,3024,672,672
+672,limr_print_672.fp16_minfix_default,dll_e2e,2,300,23.450,23.316,25.417,1.112,21.553,27.176,2,108.10,196.00,28.00,3024,3024,672,672
+672,limr_print_672.fp16_minfix_default,dll_e2e,3,300,22.924,22.713,24.653,0.997,21.545,28.644,2,108.10,196.00,28.00,3024,3024,672,672

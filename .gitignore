@@ -23,3 +23,15 @@ run_aux/out/nsys/
 reports/trt_precision_profiling/engines/
 reports/trt_precision_profiling/exp_onnx/
 reports/trt_precision_profiling/tensors/
+
+# H1-F1 冻结输入缓存（裸 BGR，约 770 MB ×N 份）：由 tools/prepare_dataset.py 从原始数据集
+# 重建，字节级校验和记在 frozen/dataset_manifest_*.jsonl 里，所以缓存本身不入库。
+# 清单 CSV/JSONL、bench 下的 CSV 与自动生成的 md 都要保留。
+reports/trt_fp16_minfix_validation/cache/
+
+# H1-E 诊断产物：引擎、实验 ONNX、中间张量、导出结果都能由 reports/trt_fp16_debug/tools/
+# 重建（合计约 1.1 GB），不入库。结论性的 CSV/MD/HTML 要保留。
+reports/trt_fp16_debug/engines/
+reports/trt_fp16_debug/exp_onnx/
+reports/trt_fp16_debug/tensors/
+reports/trt_fp16_debug/out/

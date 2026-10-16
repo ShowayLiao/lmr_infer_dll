@@ -1,0 +1,4 @@
+resolution,id,mode,round,iters,mean_ms,p50_ms,p95_ms,std_ms,min_ms,max_ms,actual_aux,engine_device_mem_mib,mem_consumed_create_mib,mem_consumed_warmup_mib,image_w,image_h,input_w,input_h
+1120,limr_aebad_1120_default_detailed,dll_e2e,1,100,91.169,91.073,93.285,1.234,88.747,94.318,2,727.34,912.00,28.00,3024,3024,1120,1120
+1120,limr_aebad_1120_default_detailed,dll_e2e,2,100,91.077,91.002,93.081,1.131,88.609,94.991,2,727.34,912.00,28.00,3024,3024,1120,1120
+1120,limr_aebad_1120_default_detailed,dll_e2e,3,100,91.385,91.288,94.139,1.452,88.626,95.471,2,727.34,912.00,28.00,3024,3024,1120,1120

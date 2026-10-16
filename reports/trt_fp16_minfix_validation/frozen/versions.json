@@ -1,0 +1,161 @@
+{
+  "generated_by": "reports/trt_fp16_minfix_validation/tools/freeze_hash.py",
+  "repos": {
+    "h:/trans/lmr_infer_dll": {
+      "is_git": true,
+      "branch": "exp/trt-precision-profiling",
+      "head": "288f3e05d78eedc0adbf63acdb8fb3bedc3d6c91",
+      "head_date": "2026-10-15T16:51:35+08:00",
+      "dirty_tracked_files": [
+        "M tools/limr_aux_bench.cpp"
+      ]
+    },
+    "h:/LiMR-": {
+      "is_git": true,
+      "branch": "main",
+      "head": "3839e84fae52bf34faa3158e6a826267f5e4ef42",
+      "head_date": "2026-10-15T16:56:59+08:00",
+      "dirty_tracked_files": [
+        "M scripts/limr/test_print_672.bat",
+        " M scripts/limr/train_print_1120.bat",
+        " M scripts/limr/train_print_224.bat",
+        " M scripts/limr/train_print_448.bat",
+        " M scripts/limr/train_print_672.bat",
+        " M src/anomalib/visualization/image/functional.py",
+        " M src/anomalib/visualization/image/visualizer.py",
+        " M tests/unit/visualization/image/test_input_image_base.py",
+        " M tools/limr/test.py"
+      ]
+    },
+    "h:/LiMR": {
+      "is_git": true,
+      "branch": "feature-zipper",
+      "head": "10d86a73914665438f57f0b5bd6bd348b1dde7e4",
+      "head_date": "2026-07-21T14:50:18+08:00",
+      "dirty_tracked_files": [
+        "M examples/notebooks/01_getting_started/getting_started.ipynb",
+        " M examples/notebooks/02_data/datamodules/btech.ipynb",
+        " M examples/notebooks/02_data/datamodules/folder.ipynb",
+        " M examples/notebooks/02_data/datamodules/kaputt.ipynb",
+        " M examples/notebooks/02_data/datamodules/mvtec.ipynb",
+        " M examples/notebooks/02_data/datamodules/tabular.ipynb",
+        " M examples/notebooks/02_data/utils/tiling.ipynb",
+        " M examples/notebooks/03_models/fastflow.ipynb",
+        " M examples/notebooks/04_metrics/aupimo.ipynb",
+        " M examples/notebooks/05_loggers/mlflow.ipynb",
+        " M examples/notebooks/06_visualization/visualize_image.ipynb",
+        " M examples/notebooks/07_deployment/openvino_quantization.ipynb"
+      ]
+    },
+    "h:/trans/clientX20260213ok": {
+      "is_git": true,
+      "branch": "limr-dev",
+      "head": "224feb718b7f4cbe75d302985747f82091ebc038",
+      "head_date": "2026-10-13T17:50:08+08:00",
+      "dirty_tracked_files": [
+        "M IPP/LiMRBridge.cpp"
+      ]
+    }
+  },
+  "artifacts": {
+    "onnx_print_672": {
+      "path": "h:/trans/limr_print_672.onnx",
+      "bytes": 103403322,
+      "sha256": "f3c61213e6747e7e3a88e759f81905abecca35dc693b3d67302a9b35a7661e48"
+    },
+    "onnx_aebad_1120": {
+      "path": "h:/trans/limr_aebad_1120.onnx",
+      "bytes": 103403365,
+      "sha256": "cc9f77aabd38e179cdc80cfbb84c0dd188240c16610254a3ed0cfa6064002876"
+    },
+    "ckpt_print_672": {
+      "path": "h:/LiMR-/output_limr/print_672/print1/LiMR/print1/v1/weights/lightning/model.ckpt",
+      "bytes": 244585264,
+      "sha256": "29a833660a3308d302059922a6ff2f7080e0f8870f4c234146f2a2c8ccbb51e2"
+    },
+    "engine_ref_672": {
+      "path": "h:/trans/lmr_infer_dll/reports/trt_precision_profiling/engines/limr_print_672_default_detailed.engine",
+      "bytes": 106406180,
+      "sha256": "dd411c3fad6a6ed8e5aeee3093923b319db6050ab713570f098e411f8e266ef5"
+    },
+    "engine_fp16full_672": {
+      "path": "h:/trans/lmr_infer_dll/reports/trt_precision_profiling/engines/limr_print_672.fp16_full_default.engine",
+      "bytes": 54827524,
+      "sha256": "d8c8fb01b63b55e4f0455acedfc1a43fdb42341378dc3b845a31ff0deb28699a"
+    },
+    "engine_fp16minfix_672": {
+      "path": "h:/trans/lmr_infer_dll/reports/trt_fp16_debug/engines/limr_print_672.fp16_minfix_default.engine",
+      "bytes": 55768492,
+      "sha256": "d6e94f6a54c80c576f46d22761d6d04d2ded8bed07deb16166b08e71c9ae47bb"
+    },
+    "engine_ref_1120": {
+      "path": "h:/trans/lmr_infer_dll/reports/trt_precision_profiling/engines/limr_aebad_1120_default_detailed.engine",
+      "bytes": 129659908,
+      "sha256": "fc67cff141569f44447bb31f6afadf4bb5c2f78c38047c47136d24390e3a404f"
+    },
+    "engine_fp16full_1120": {
+      "path": "h:/trans/lmr_infer_dll/reports/trt_precision_profiling/engines/limr_aebad_1120.fp16_full_default.engine",
+      "bytes": 54879868,
+      "sha256": "d7f4f35d2c2e7392472302530d1ea21603f41cc52efc49ee0bf697ecd8b59e27"
+    },
+    "engine_fp16minfix_1120": {
+      "path": "h:/trans/lmr_infer_dll/reports/trt_fp16_debug/engines/limr_aebad_1120.fp16_minfix_default.engine",
+      "bytes": 54956052,
+      "sha256": "db52259c7e62e1a7685e8c121893aeb91a6182adbfadfd20391ade941f42adcf"
+    },
+    "minfix_onnx_672": {
+      "path": "h:/trans/lmr_infer_dll/reports/trt_fp16_debug/exp_onnx/limr_print_672.fp16_minfix.onnx",
+      "bytes": 52409531,
+      "sha256": "50dd748006c83d0eaf26d140893d966a238bf376b14442ae9df9b3ef9bb082ab"
+    },
+    "minfix_onnx_1120": {
+      "path": "h:/trans/lmr_infer_dll/reports/trt_fp16_debug/exp_onnx/limr_aebad_1120.fp16_minfix.onnx",
+      "bytes": 51976184,
+      "sha256": "3fb41f8bb2589288fd6adb15b7b1be46d4c1fe6ff0ecde1cc43ec5483bf0fed2"
+    }
+  },
+  "environment": {
+    "gpu": "NVIDIA GeForce RTX 3060, 610.88, 12288 MiB",
+    "python": "3.12.6",
+    "python_executable": "H:\\LiMR-\\.venv\\Scripts\\python.exe",
+    "note": "TensorRT / CUDA 版本由 limr_aux_bench 启动时打印（[INFO] TensorRT 11.1.0 (build 106), CUDA runtime 12040），见 bench/ 下的运行记录；driver 见上面的 nvidia-smi 行。"
+  },
+  "runtime_params_cfg": {
+    "exists": true,
+    "path": "d:\\exe\\params.cfg",
+    "lines": [
+      {
+        "line_no": 46,
+        "text": "45 LiMR threshold percent(0-100) m_LiMR_Threshold= 50 ;"
+      },
+      {
+        "line_no": 47,
+        "text": "46 LiMR input width m_LiMR_InputWidth= 224 ;"
+      },
+      {
+        "line_no": 48,
+        "text": "47 LiMR input height m_LiMR_InputHeight= 224 ;"
+      },
+      {
+        "line_no": 49,
+        "text": "48 LiMR operator enable f_LiMR_Enble= 0 ;"
+      },
+      {
+        "line_no": 50,
+        "text": "49 LiMR engine path m_LiMR_EnginePath= H:\\trans\\LiMR_cpp\\input\\model\\limr_aebads.fp32.224x224.onnx-b6b2f94351829c20.engine ;"
+      },
+      {
+        "line_no": 51,
+        "text": "50 LiMR output width m_LiMR_OutputWidth= 224 ;"
+      },
+      {
+        "line_no": 52,
+        "text": "51 LiMR output height m_LiMR_OutputHeight= 224 ;"
+      },
+      {
+        "line_no": 53,
+        "text": "52 LiMR mask mode(0 pred_mask,1 threshold) m_LiMR_MaskMode= 0 ;"
+      }
+    ]
+  }
+}
