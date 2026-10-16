@@ -1,0 +1,17 @@
+{
+  "id": "P",
+  "engine_path": "H:\\trans\\lmr_infer_dll\\reports\\trt_fp16_debug\\engines\\limr_print_672.fp16_minfix.diag_default.engine",
+  "onnx_path": "H:\\trans\\lmr_infer_dll\\reports\\trt_fp16_debug\\exp_onnx\\limr_print_672.fp16_minfix.diag.onnx",
+  "onnx_sha256": "0a4d6c925e8d4d86d2d897521ef1e32b4398857e281dfb1e68040628561a4cae",
+  "input_size": 672,
+  "precision": "FP16",
+  "builder_max_aux_streams": -1,
+  "engine_actual_aux_streams": 2,
+  "workspace_limit_bytes": 1073741824,
+  "build_seconds": 99.529,
+  "engine_bytes": 55806492,
+  "tensorrt_version": "11.1.0.106",
+  "cuda_runtime_version": 12040,
+  "cuda_driver_version": 13030,
+  "gpu": "NVIDIA GeForce RTX 3060 (sm_86, 12287 MiB, 8.6 driver API)"
+}

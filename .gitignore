@@ -20,7 +20,12 @@ run_aux/out/nsys/
 
 # 精度审计的可再生产物：引擎、实验 ONNX、导出的张量都能由 run_prec/ 下的脚本重建，
 # 合计约 1 GB，不入库。CSV/日志/报告要保留。
-reports/trt_precision_profiling/engines/
+# 注意：engines/ 整目录被排除会连带排除同目录下 *.json —— 而那些 json 只有约 750 B，
+# 记录的是引擎的来源 ONNX 及其 sha256、精度策略、TRT/CUDA 版本、GPU、构建耗时，
+# 正是精度审计要追溯的元数据（上面注释也要求保留）。所以单独反向放行 *.json：
+# 大体积的 .engine 仍不入库，可由这些 json 描述的配置重建。
+reports/trt_precision_profiling/engines/*
+!reports/trt_precision_profiling/engines/*.json
 reports/trt_precision_profiling/exp_onnx/
 reports/trt_precision_profiling/tensors/
 
@@ -31,7 +36,8 @@ reports/trt_fp16_minfix_validation/cache/
 
 # H1-E 诊断产物：引擎、实验 ONNX、中间张量、导出结果都能由 reports/trt_fp16_debug/tools/
 # 重建（合计约 1.1 GB），不入库。结论性的 CSV/MD/HTML 要保留。
-reports/trt_fp16_debug/engines/
+reports/trt_fp16_debug/engines/*
+!reports/trt_fp16_debug/engines/*.json
 reports/trt_fp16_debug/exp_onnx/
 reports/trt_fp16_debug/tensors/
 reports/trt_fp16_debug/out/

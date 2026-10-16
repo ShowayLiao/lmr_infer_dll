@@ -4,11 +4,9 @@
     "h:/trans/lmr_infer_dll": {
       "is_git": true,
       "branch": "exp/trt-precision-profiling",
-      "head": "288f3e05d78eedc0adbf63acdb8fb3bedc3d6c91",
-      "head_date": "2026-10-15T16:51:35+08:00",
-      "dirty_tracked_files": [
-        "M tools/limr_aux_bench.cpp"
-      ]
+      "head": "6bf11699e347338840ffae77466a7fecddc47506",
+      "head_date": "2026-10-16T17:31:30+08:00",
+      "dirty_tracked_files": []
     },
     "h:/LiMR-": {
       "is_git": true,
