@@ -1,0 +1,24 @@
+[
+  {
+    "id": "sugang__20251013093512787445002",
+    "split": "sugang",
+    "file": "workshop__sugang__20251013093512787445002.png",
+    "ref": 652,
+    "minfix": 518,
+    "full": 451584,
+    "n_mn": 134,
+    "n_fu": 450932,
+    "rel": "，minfix 相对分歧 20.55%"
+  },
+  {
+    "id": "jinshu__20230815092528585984101",
+    "split": "jinshu",
+    "file": "workshop__jinshu__20230815092528585984101.png",
+    "ref": 1851,
+    "minfix": 1486,
+    "full": 451584,
+    "n_mn": 367,
+    "n_fu": 449733,
+    "rel": "，minfix 相对分歧 19.82%"
+  }
+]

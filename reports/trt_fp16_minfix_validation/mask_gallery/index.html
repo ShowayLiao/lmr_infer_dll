@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>FP16 掩膜对比画廊</title>
+<style>body{margin:0;background:#15171a;color:#e6edf3;font:15px/1.7 -apple-system,'Segoe UI','Microsoft YaHei',sans-serif}.wrap{max-width:1100px;margin:0 auto;padding:28px 20px 60px}h1{font-size:22px} h2{font-size:17px;margin:34px 0 8px;color:#9fd0ff}img{width:100%;border:1px solid #2b3038;border-radius:8px;display:block}.meta{color:#8b949e;font-size:13.5px}.key span{display:inline-block;margin-right:16px;font-size:13.5px}.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}</style></head><body><div class='wrap'>
+<h1>FP16 掩膜对比 · 全部样本</h1>
+<p class='meta'>掩膜为生产 DLL 实际输出位图（<code>lmr_infer</code> 的 <code>pred_mask</code>），非事后阈值化近似。差异放大图用轮廓标边界：<b style='color:#3cc85a'>绿=参考</b>、<b style='color:#e63c3c'>红=对照臂</b>。</p>
+<p class='key'><span><i class='sw' style='background:#3cc85a'></i>两者都判缺陷</span><span><i class='sw' style='background:#e63c3c'></i>参考有、对照臂漏</span><span><i class='sw' style='background:#3c8ce6'></i>参考无、对照臂多判</span></p>
+<h2>24116_39_37 <span class='meta'>· test</span></h2>
+<p class='meta'>参考 2253 px · minfix 2021 px · full 451584 px · 不一致 minfix 232 px / full 449331 px，minfix 相对分歧 10.30%</p>
+<a href='print1__24116_39_37.png'><img src='print1__24116_39_37.png'></a>
+<h2>26016_39_42 <span class='meta'>· test</span></h2>
+<p class='meta'>参考 10593 px · minfix 9911 px · full 451584 px · 不一致 minfix 682 px / full 440991 px，minfix 相对分歧 6.44%</p>
+<a href='print1__26016_39_42.png'><img src='print1__26016_39_42.png'></a>
+<h2>13616_38_48 <span class='meta'>· train</span></h2>
+<p class='meta'>参考 0 px · minfix 0 px · full 451584 px · 不一致 minfix 0 px / full 451584 px</p>
+<a href='print1__13616_38_48.png'><img src='print1__13616_38_48.png'></a>
+<h2>sugang__20251013093512787445002 <span class='meta'>· sugang</span></h2>
+<p class='meta'>参考 652 px · minfix 518 px · full 451584 px · 不一致 minfix 134 px / full 450932 px，minfix 相对分歧 20.55%</p>
+<a href='workshop__sugang__20251013093512787445002.png'><img src='workshop__sugang__20251013093512787445002.png'></a>
+<h2>jinshu__20230815092528585984101 <span class='meta'>· jinshu</span></h2>
+<p class='meta'>参考 1851 px · minfix 1486 px · full 451584 px · 不一致 minfix 367 px / full 449733 px，minfix 相对分歧 19.82%</p>
+<a href='workshop__jinshu__20230815092528585984101.png'><img src='workshop__jinshu__20230815092528585984101.png'></a>
+</div></body></html>

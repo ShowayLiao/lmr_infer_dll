@@ -5,6 +5,10 @@
 **给人看的版本**：[report_672.html](report_672.html) —— 672 分辨率的完整验证报告，单文件离线可开，
 数字由 `tools/make_report_672.py` 从 `bench/*.csv` 读出，不含手工誊抄值。
 
+**想看掩膜长什么样**：[mask_gallery/index.html](mask_gallery/index.html) —— 5 个代表性样本的
+逐像素掩膜对比（原图 / fp32 参考 / fp16_minfix / fp16_full / 差异 / 差异区域放大）。掩膜是
+DLL 实际输出的位图（`limr_aux_bench --mask-out`），不是事后阈值化近似。
+
 对照对象是 **fp16 vs fp32 引擎**（同 ONNX、同权重、同尺寸），不是「模型对不对」。fp32 引擎相对 PyTorch 的误差本轮未测。
 
 ---

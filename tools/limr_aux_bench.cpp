@@ -927,9 +927,24 @@ std::vector<ManifestRow> readManifest(const std::string& path) {
 // mask_mode=0 取的是图内 pred_mask，其阈值 0.5 写死在 ONNX 里（/post_processor/Greater_1），
 // 因此 threshold=0.5 时两档 mask_mode 在数学上等价、结果必然逐行相同 —— 要让 mask_mode
 // 成为独立对照轴，必须给一个非 0.5 的 threshold。CSV 里记下 threshold 以免事后无法分辨。
+// 逐像素掩膜落盘（PGM P5，二进制、无压缩、零依赖）。
+// 只导出 --ids 指定的样本：全量导出一张 672x672 掩膜仅 450 KB，但 3 个引擎 x 107 张
+// 就是 145 MB 的中间文件，而可视化只需要少数几张有代表性的样本。
+void writeMaskPgm(const std::string& path, const std::vector<uint8_t>& mask, int w, int h) {
+    std::ofstream out(path, std::ios::binary);
+    if (!out) fail("无法写入掩膜文件: " + path);
+    out << "P5\n" << w << " " << h << "\n255\n";
+    // 掩膜里的 0/1 直接落盘会是一张全黑图；映射成 0/255 才能在任意看图器里看见。
+    std::vector<uint8_t> px(mask.size());
+    for (size_t i = 0; i < mask.size(); ++i) px[i] = mask[i] ? 255 : 0;
+    out.write(reinterpret_cast<const char*>(px.data()), static_cast<std::streamsize>(px.size()));
+}
+
 int runBatchDllMode(const std::vector<std::string>& enginePaths, const std::string& refPath,
                     const std::string& manifestPath, int size, const std::vector<int>& maskModes,
-                    const std::string& csvPath, float threshold = 0.5f) {
+                    const std::string& csvPath, float threshold = 0.5f,
+                    const std::string& maskOutDir = std::string(),
+                    const std::vector<std::string>& onlyIds = std::vector<std::string>()) {
     auto idOf = [](const std::string& p) { return std::filesystem::path(p).stem().string(); };
 
     // 不去重：--ref 与 --engines 传同一个引擎是合法用法（同引擎换输入做敏感性对照）。
@@ -987,6 +1002,23 @@ int runBatchDllMode(const std::vector<std::string>& enginePaths, const std::stri
                     }
                 }
                 outputs.push_back(std::move(out));
+            }
+
+            // 可视化用的逐像素导出（可选）。掩膜必须在 DLL 侧拿到 —— 那才是生产实际输出的
+            // 位图，而不是事后用 anomaly_map 重新阈值化的近似。
+            if (!maskOutDir.empty()) {
+                bool wanted = onlyIds.empty();
+                for (const std::string& id : onlyIds) if (id == row.id) { wanted = true; break; }
+                if (wanted) {
+                    std::filesystem::create_directories(maskOutDir);
+                    for (size_t k = 0; k < outputs.size(); ++k) {
+                        // ref 与 cmp 用同一个引擎时文件名会撞，加 k 前缀区分
+                        const std::string arm = (k == 0) ? "ref" : idOf(order[k]);
+                        writeMaskPgm(maskOutDir + "/" + row.id + "__m" + std::to_string(maskMode) +
+                                     "__k" + std::to_string(k) + "__" + arm + ".pgm",
+                                     outputs[k].mask, size, size);
+                    }
+                }
             }
 
             const DllOutput& ref = outputs.front();
@@ -1133,6 +1165,7 @@ void printUsage() {
         "                      --image-size <WxH> --size <N>   （比对 DLL 最终 mask/score/label）\n"
         "  --mode batch-dll  --engines <...> --ref <a0.engine> --manifest <manifest.csv> ^\n"
         "                    --size <N> [--mask-modes 0,1] [--threshold 0.5] --csv <out.csv>\n"
+        "                    [--mask-out <dir> --ids <id1,id2>]  （导出指定样本的逐像素掩膜 PGM）\n"
         "                    （全数据集跑真实 DLL，逐样本落 CSV；清单由\n"
         "                      reports/trt_fp16_minfix_validation/tools/prepare_dataset.py 生成）\n"
         "\n"
@@ -1145,7 +1178,7 @@ void printUsage() {
 
 int main(int argc, char** argv) {
     std::string mode, enginePath, enginesCsv, refPath, inputPath, imagePath, csvPath, id = "A?",
-                imageSize, outDir, idsCsv, manifestPath, maskModesCsv = "0,1";
+                imageSize, outDir, idsCsv, manifestPath, maskModesCsv = "0,1", maskOutDir;
     int size = 0, maxAux = -1, iters = 300, warmup = 100, rounds = 3, repeats = 5;
     float batchThreshold = 0.5f;   // 仅 batch-dll 的 mask_mode=1 用；默认 0.5 与既有行为一致
 
@@ -1178,6 +1211,7 @@ int main(int argc, char** argv) {
         else if (arg == "--manifest")   manifestPath = next("--manifest");
         else if (arg == "--mask-modes") maskModesCsv = next("--mask-modes");
         else if (arg == "--threshold")  batchThreshold = static_cast<float>(std::atof(next("--threshold").c_str()));
+        else if (arg == "--mask-out")   maskOutDir = next("--mask-out");
         else if (arg == "-h" || arg == "--help") { printUsage(); return 0; }
         else { std::cerr << "未知参数: " << arg << std::endl; printUsage(); return 2; }
     }
@@ -1238,8 +1272,15 @@ int main(int argc, char** argv) {
             if (!m.empty()) maskModes.push_back(std::atoi(m.c_str()));
         }
         if (maskModes.empty()) maskModes = {0, 1};
+        std::vector<std::string> onlyIds;
+        {
+            std::stringstream is(idsCsv);
+            std::string one;
+            while (std::getline(is, one, ',')) if (!one.empty()) onlyIds.push_back(one);
+        }
         return runBatchDllMode(paths, refPath, manifestPath, size, maskModes,
-                               csvPath.empty() ? "batch_dll.csv" : csvPath, batchThreshold);
+                               csvPath.empty() ? "batch_dll.csv" : csvPath, batchThreshold,
+                               maskOutDir, onlyIds);
     }
 
     if (mode == "engine" || mode == "engine-graph") {
