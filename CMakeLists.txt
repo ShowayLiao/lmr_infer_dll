@@ -63,3 +63,34 @@ target_link_libraries(limr_aux_bench lmr_infer nvinfer_11 cudart)
 add_custom_command(TARGET limr_aux_bench POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "$<TARGET_FILE:lmr_infer>" "$<TARGET_FILE_DIR:limr_aux_bench>")
+
+# ---------------------------------------------------------------------------
+# 20261128 Auto Tiling P1–P3：CPU 切片规划 + 融合前处理 / 融合拼接 Kernel。
+#
+# 纯增量：上面的 lmr_infer 生产 DLL 源码、导出符号与链接库完全未变；本段只额外
+# 编译一个静态库 lmr_tiling 与三个独立测试 EXE，供 P1–P3 验收使用。
+# 测试 EXE 直接跑在真机 GPU 上，覆盖 P1 规划表、P2/P3 与 CPU reference 的误差比对。
+# ---------------------------------------------------------------------------
+add_library(lmr_tiling STATIC
+    src/limr/auto_tiling.cpp
+    src/kernels/tile_preprocess.cu
+    src/kernels/tile_stitch.cu
+)
+target_include_directories(lmr_tiling PUBLIC ${CMAKE_SOURCE_DIR}/include)
+target_link_libraries(lmr_tiling PUBLIC cudart)
+if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.18)
+    # 与生产机 RTX 3060 (sm_86) 对齐；显式指定避免继承默认架构导致 JIT 或不被支持。
+    set_target_properties(lmr_tiling PROPERTIES CUDA_ARCHITECTURES 86)
+endif()
+if(MSVC)
+    # 中文 Windows 下 nvcc 默认按代码页 936 解析源文件：UTF-8 中文注释末尾字节会被
+    # 误当作 GBK 双字节前导码吞掉换行，导致紧随其后的 struct 声明被并进注释。
+    # 工程顶层 /utf-8 只作用于 cl.exe 宿主编译，这里给 CUDA 编译的 host 阶段显式补上。
+    target_compile_options(lmr_tiling PRIVATE
+        $<$<COMPILE_LANGUAGE:CUDA>:SHELL:-Xcompiler "/utf-8">)
+endif()
+
+foreach(_tile_test IN ITEMS test_tile_planner test_tile_preprocess test_tile_stitch)
+    add_executable(${_tile_test} test/${_tile_test}.cpp)
+    target_link_libraries(${_tile_test} PRIVATE lmr_tiling)
+endforeach()

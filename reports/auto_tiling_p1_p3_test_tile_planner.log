@@ -1,0 +1,13 @@
+=== P1 tile planner test ===
+    224x224   tile=224 ppm=250000 -> cols= 1 rows= 1 tiles=  1 batches= 1
+    300x2000  tile=300 ppm=180000 -> cols= 1 rows= 8 tiles=  8 batches= 1
+    300x2000  tile=300 ppm=250000 -> cols= 1 rows= 9 tiles=  9 batches= 1
+    300x2000  tile=224 ppm=285714 -> cols= 2 rows=13 tiles= 26 batches= 1
+    224x4000  tile=224 ppm=285714 -> cols= 1 rows=25 tiles= 25 batches= 1
+    180x200   tile=224 ppm=250000 -> cols= 1 rows= 1 tiles=  1 batches= 1
+    300x2000  tile=300 ppm= 50000 -> cols= 1 rows= 7 tiles=  7 batches= 1
+    300x2000  tile=300 ppm=350000 -> cols= 1 rows=10 tiles= 10 batches= 1
+    300x2000  tile=400 ppm=250000 -> cols= 1 rows= 7 tiles=  7 batches= 1
+random plans validated: 400
+checks=295521 failures=0
+PASS: test_tile_planner

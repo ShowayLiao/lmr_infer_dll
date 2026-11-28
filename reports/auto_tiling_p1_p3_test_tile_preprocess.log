@@ -1,0 +1,13 @@
+=== P2 tile preprocess test ===
+device: NVIDIA GeForce RTX 3060 (sm_86)
+  224x224 tile=224 (=model, no resize)       tiles= 1 batches= 1 launches= 1 pitch_pad= 0 kernel=0.281 ms max|d|=0.00e+00
+  672x448 tile=224 (=model, no resize)       tiles=12 batches= 3 launches= 3 pitch_pad= 3 kernel=0.148 ms max|d|=0.00e+00
+  300x2000 tile=300 ->224 (9 tiles)          tiles= 9 batches= 3 launches= 3 pitch_pad= 0 kernel=0.036 ms max|d|=1.00e-06
+  300x2000 tile=224 ->224 (26 tiles)         tiles=26 batches= 4 launches= 4 pitch_pad= 5 kernel=0.071 ms max|d|=1.00e-06
+  800x800 tile=400 ->224 (9 tiles)           tiles= 9 batches= 1 launches= 1 pitch_pad= 0 kernel=0.032 ms max|d|=1.00e-06
+  180x200 tile=224 (padding, centered)       tiles= 1 batches= 1 launches= 1 pitch_pad= 0 kernel=0.034 ms max|d|=1.00e-06
+  90x2000 tile=224 (padding X only)          tiles=12 batches= 3 launches= 3 pitch_pad= 2 kernel=0.036 ms max|d|=1.00e-06
+  pitch vs compact layout                    identical=yes
+  BGR channel order preserved                ok
+checks=216 failures=0
+PASS: test_tile_preprocess

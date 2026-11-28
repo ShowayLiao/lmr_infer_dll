@@ -1,0 +1,11 @@
+=== P3 tile stitch test ===
+  identity (224->224)                        exact=yes
+  300x2000 tile=300 -> fused                 tiles=9 batches=3
+  overlap max fusion                         3x3 overlap=150px
+  batch order independence                   identical=yes
+  frame reset fills sentinel                 clean=yes
+  consecutive frame isolation                identical=yes
+  non-finite detection                       nan=9 inf=9
+  narrow peak 224->300                       max=0.762717 attenuation=23.7%
+checks=33 failures=0
+PASS: test_tile_stitch
