@@ -7,6 +7,7 @@
 #include <new>
 #include <vector>
 #include <cstring>
+#include <cstdlib>
 #include <iostream>
 
 extern void launchLayoutConvertNorm(uint8_t* src, float* dst, int w, int h,
@@ -16,6 +17,13 @@ extern void launchGenerateMaskFromMap(float* d_map, uint8_t* d_mask, int w, int 
 extern void launchPlacePaddedBGR(const uint8_t* inner, int iw, int ih,
                                  uint8_t* dst, int w, int h, int ox, int oy,
                                  cudaStream_t stream);
+// P3.1: torchvision-aligned bilinear resize (uint8 BGR -> float RGB01/ImageNet CHW,
+// float32 interpolation after the 1/255 scaling, pixel centers of torchvision
+// Resize(bilinear, antialias=False)). Declared here in the same style as the other
+// kernels; defined in src/kernels/preprocess.cu.
+extern void launchResizeBilinearRGB01(const uint8_t* src, int src_w, int src_h,
+                                      float* dst, int dst_w, int dst_h,
+                                      cudaStream_t stream, bool skip_normalization);
 
 namespace {
 
@@ -83,6 +91,10 @@ struct LmrContext {
     int model_out_w = 0, model_out_h = 0;
     float threshold = 0.5f;
     bool skip_normalization = true; // model does its own mean/std internally; feed raw/255 (see MODEL_IO.md)
+    // P3.1: false = torchvision-aligned float bilinear resize (default, fixes the
+    // P2 WARN caused by uint8 NPP resize before the 1/255 scaling); true = legacy
+    // NPP uint8 path, selectable with LMR_PREPROCESS_BACKEND=npp for A/B runs.
+    bool npp_preprocess_backend = false;
     int mask_mode = 0; // 0 = model's pred_mask (fixed); 1 = threshold anomaly_map (adjustable via threshold)
     DeviceBuffer d_bgr;
     size_t d_bgr_cap = 0; // bytes currently allocated for d_bgr (source image)
@@ -112,6 +124,19 @@ int preprocess_frame_to_input(LmrContext* ctx, const uint8_t* bgr, int high_w, i
     }
     if (cudaMemcpyAsync(ctx->d_bgr.get(), bgr, src_bytes,
                         cudaMemcpyHostToDevice, s) != cudaSuccess) return -2;
+
+    // P3.1 default path: resize in float32 after the 1/255 scaling, exactly like
+    // the benchmark-v1 deployment reference (torchvision Resize(bilinear,
+    // antialias=False) applied to float RGB01). This only covers the no-crop
+    // geometry, which is the default (kPreCropNum == kPreCropDen); the padded
+    // geometry keeps the historical NPP path below.
+    if (!ctx->npp_preprocess_backend &&
+        ctx->inner_w == ctx->input_w && ctx->inner_h == ctx->input_h) {
+        launchResizeBilinearRGB01((const uint8_t*)ctx->d_bgr.get(), high_w, high_h,
+                                  (float*)ctx->d_trt_input.get(),
+                                  ctx->input_w, ctx->input_h, s, ctx->skip_normalization);
+        return 0;
+    }
 
     NppStreamContext npp_ctx{};
     if (nppGetStreamContext(&npp_ctx) != NPP_SUCCESS) return -2;
@@ -165,8 +190,23 @@ LmrContext* lmr_create(const char* engine_path, int input_w, int input_h,
         ctx->model_out_h = model_out_h;
         ctx->threshold = threshold;
 
+        // P3.1 A/B switch. The engine is a deploy graph built with FP32 tensor
+        // storage (TRT 11 strongly typed); the precision enum below only affects
+        // the cache-file naming, so it is now passed as FP32 to keep the cache
+        // name truthful. Preprocessing backend: default is the torchvision-
+        // aligned float bilinear resize; LMR_NPP_RESIZE=1 restores the
+        // historical NPP uint8 path for measurements/regressions (the older
+        // LMR_PREPROCESS_BACKEND=npp spelling is still honoured).
+        {
+            const char* npp_resize = std::getenv("LMR_NPP_RESIZE");
+            const char* backend = std::getenv("LMR_PREPROCESS_BACKEND");
+            ctx->npp_preprocess_backend =
+                (npp_resize != nullptr && std::strcmp(npp_resize, "0") != 0) ||
+                (backend != nullptr && std::strcmp(backend, "npp") == 0);
+        }
+
         if (cudaStreamCreate(&ctx->stream) != cudaSuccess) { delete ctx; return nullptr; }
-        if (!ctx->engine.load(engine_path, trt::Precision::FP16, input_h, input_w)) {
+        if (!ctx->engine.load(engine_path, trt::Precision::FP32, input_h, input_w)) {
             cudaStreamDestroy(ctx->stream); delete ctx; return nullptr;
         }
 
