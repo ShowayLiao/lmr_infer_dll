@@ -925,6 +925,17 @@ def cmd_dump_pt(args):
     if transform is None:
         transform = pre_processor.transform
 
+    # The benchmark ONNX graph embeds Normalize (and a no-op Resize at the pinned
+    # size), so its input is the *resized RGB [0,1]* image, not the normalized
+    # tensor. Save that input as well so ORT/TRT runs use the graph contract.
+    from anomalib.data.transforms.utils import extract_transforms_by_type
+    from torchvision.transforms.v2 import Resize
+
+    resize_transforms = extract_transforms_by_type(transform, Resize)
+    if not resize_transforms:
+        die("preprocess transform does not contain a Resize transform")
+    resize_transform = resize_transforms[0]
+
     images = list_images(args.images_dir, args.n)
     calibration_info = None
     if args.calibration_json:
@@ -945,7 +956,7 @@ def cmd_dump_pt(args):
         print("dump-pt: applied calibration %s" % calibration_path)
     thresholds = _extract_thresholds(model)
     records = []
-    pre_list, raw_score, raw_map, score, anomaly_map, label, mask = [], [], [], [], [], [], []
+    pre_list, raw_input_list, raw_score, raw_map, score, anomaly_map, label, mask = [], [], [], [], [], [], [], []
     label_present = True
     mask_present = True
 
@@ -959,6 +970,7 @@ def cmd_dump_pt(args):
             if not torch.is_tensor(pre_batch):
                 die("preprocess transform did not return a tensor")
             pre_batch = pre_batch.detach().to(dtype=torch.float32)
+            raw_input = resize_transform(torch.from_numpy(rgb01)).detach().to(dtype=torch.float32)
             raw_outputs = model.model(pre_batch) if args.mask_ratio is None else model.model(
                 pre_batch, mask_ratio=float(args.mask_ratio)
             )
@@ -980,6 +992,7 @@ def cmd_dump_pt(args):
             if full_pred_mask is None:
                 mask_present = False
             pre_list.append(np.ascontiguousarray(pre_array, dtype=np.float32))
+            raw_input_list.append(np.ascontiguousarray(raw_input.detach().cpu().float().numpy(), dtype=np.float32))
             raw_score.append(raw_pred_score)
             raw_map.append(np.ascontiguousarray(raw_anomaly_map, dtype=np.float32))
             score.append(full_pred_score)
@@ -1004,6 +1017,7 @@ def cmd_dump_pt(args):
 
     arrays = {
         "preprocessed": np.stack(pre_list, axis=0).astype(np.float32),
+        "image_rgb01_resized": np.stack(raw_input_list, axis=0).astype(np.float32),
         "raw_pred_score": np.asarray(raw_score, dtype=np.float32),
         "raw_anomaly_map": np.stack(raw_map, axis=0).astype(np.float32),
         "pred_score": np.asarray(score, dtype=np.float32),
