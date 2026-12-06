@@ -1,0 +1,62 @@
+{
+  "version": "p2-parity-v1",
+  "status": "frozen-before-formal-test",
+  "created_at": "2026-12-06T18:05:00+08:00",
+  "task": "P2 LiMR end-to-end baseline: PyTorch -> ONNX Runtime -> TensorRT FP32 (TF32 off) -> DLL",
+  "protocol": {
+    "dataset": "MVTec AD bottle",
+    "input_size": [672, 672],
+    "batch": 1,
+    "seed": 54,
+    "split": "train/val/test = 167/42/83, validation from train (ratio 0.2, normal only)",
+    "calibration": "normal-only, target_fpr=0.05, calibration split=validation, test never used",
+    "precision": "ONNX FP32, TensorRT FP32 with BuilderFlag.TF32 cleared",
+    "reference": "PyTorch FP32, autocast disabled, torch.backends.cuda.matmul.allow_tf32=False, torch.backends.cudnn.allow_tf32=False"
+  },
+  "level1_model_boundary": {
+    "description": "Same pre-processed tensor, compare raw model outputs (no post-processing): PyTorch model.model(images) vs raw-only ONNX (ORT) vs raw-only TensorRT engine.",
+    "preprocessed_max_abs": 1e-4,
+    "raw_pred_score_abs": 1e-3,
+    "raw_anomaly_map_abs": 1e-3,
+    "nonfinite_outputs_max": 0,
+    "rationale": "P0 benchmark report measured PyTorch vs ONNX LiMR errors 5.4e-07 (pred_score) and 1.13e-06 (anomaly_map). TRT FP32 true is expected to add a small SIMT rounding term; 1e-3 is a conservative pre-registered bound for raw score/map, not a post-hoc loosening."
+  },
+  "level2_end_to_end": {
+    "description": "Same original image, compare deployment outputs: PyTorch full pipeline vs deployment ONNX (ORT) vs deployment TensorRT engine vs built DLL (lmr_create/lmr_infer).",
+    "pred_score_abs": 0.01,
+    "anomaly_map_abs": 0.01,
+    "pred_label_flips": 0,
+    "pred_mask_iou_min": 0.99,
+    "pred_mask_area_ratio_range": [0.9, 1.1],
+    "pred_mask_jaccard_disagreement_max": 0.05,
+    "anomaly_map_threshold_flip_fraction_max": 1e-05,
+    "nonfinite_outputs_max": 0,
+    "rationale": "Deployment score is normalized to [0,1] and thresholded at 0.5, so absolute score/map bounds apply. Mask IoU 0.99 and area ratio [0.9,1.1] are tighter than the frozen tolerance_v2 proposal because both sides run the same FP32 ONNX graph with only resize-kernel and framework differences; v2 is kept as the outer bound below."
+  },
+  "outer_bound_from_existing_proposals": {
+    "source": [
+      "H:\\trans\\lmr_infer_dll\\reports\\trt_precision_boundary\\frozen\\tolerance_v2.yaml",
+      "H:\\trans\\lmr_infer_dll\\reports\\trt_fp16_minfix_validation\\frozen\\tolerance.yaml"
+    ],
+    "score_abs_diff_max": 0.05,
+    "label_flips_max": 0,
+    "mask_area_ratio_range": [0.75, 1.1],
+    "mask_relative_disagreement_max": 0.15,
+    "nonfinite_outputs_max": 0,
+    "note": "Both files are explicitly marked 'proposal, not approved'. They are used here only as the outer failure bound for engine-to-engine comparisons; the tighter P2 FP32 bounds above govern acceptance. A result between the two bounds is reported as WARN, not silently passed."
+  },
+  "decision_rule": {
+    "PASS": "every level1 and level2 metric within the P2 bounds",
+    "WARN": "level1/level2 exceed P2 bounds but stay within the outer v2 bounds (must be reported per metric and per sample)",
+    "FAIL": "any metric exceeds the outer v2 bounds, any NaN/Inf, any label flip, or DLL/engine contract mismatch",
+    "no_post_hoc_relaxation": true
+  },
+  "deployment_anomaly_map": {
+    "max_abs": 0.0001,
+    "threshold_flip_fraction_max": 1e-05
+  },
+  "raw_anomaly_map": {
+    "max_abs": 0.0001,
+    "threshold_flip_fraction_max": 1e-05
+  }
+}

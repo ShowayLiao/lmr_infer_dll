@@ -51,11 +51,11 @@ from pathlib import Path
 import numpy as np
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-DEFAULT_TRT_LIB = Path(r"C:\deps\TensorRT-11.1.0.106\lib")
+DEFAULT_TRT_LIB = Path(os.environ.get("LMR_TRT_LIB", r"C:\deps\TensorRT-11.1.0.106\lib"))
 DEFAULT_TRT_BIN = DEFAULT_TRT_LIB.parent / "bin"
 DEFAULT_TRT_PY = SCRIPT_DIR / "run_1120" / "_trtpy"
 DEFAULT_DLL = SCRIPT_DIR / "build" / "Release" / "lmr_infer.dll"
-DEFAULT_TOLERANCE_PATH = Path(r"F:\p1_e2e\parity_tolerances.json")
+DEFAULT_TOLERANCE_PATH = Path(os.environ.get("PARITY_TOLERANCES", r"F:\p1_e2e\parity_tolerances.json"))
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"}
 META_KEYS = {"meta_json", "images", "image_sha256"}
 
@@ -577,7 +577,7 @@ def tensorrt_version():
         pass
     for pattern in (
         str(DEFAULT_TRT_LIB / "nvinfer_*.dll"),
-        r"C:\deps\TensorRT-*\lib\nvinfer_*.dll",
+        os.environ.get("LMR_TRT_LIB_GLOB", r"C:\deps\TensorRT-*\lib\nvinfer_*.dll"),
     ):
         matches = sorted(glob.glob(pattern))
         if matches:
@@ -744,7 +744,7 @@ def _ensure_limr_src():
     candidates = [
         os.environ.get("LMR_SRC"),
         str(SCRIPT_DIR.parent / "LiMR-" / "src"),
-        r"F:\p1_e2e\LiMR-\src",
+        os.environ.get("LIMR_SRC", r"F:\p1_e2e\LiMR-\src"),
     ]
     for candidate in candidates:
         if candidate and Path(candidate).is_dir() and candidate not in sys.path:
