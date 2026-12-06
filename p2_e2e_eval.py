@@ -918,6 +918,14 @@ def cmd_dump_pt(args):
     device = "cuda" if str(args.device).lower().startswith("cuda") and torch.cuda.is_available() else "cpu"
     if str(args.device).lower().startswith("cuda") and device == "cpu":
         print("WARNING: CUDA requested but unavailable; falling back to cpu")
+    tf32_disabled = False
+    if device == "cuda":
+        # The P2 reference path is strict FP32: TF32 must be off so PT and the
+        # CPU ONNX Runtime / FP32 TensorRT engine compare the same math.
+        torch.backends.cudnn.allow_tf32 = False
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.set_float32_matmul_precision("highest")
+        tf32_disabled = True
     model = model.to(device)
     pre_processor = model.pre_processor
     pre_processor = pre_processor.to(device)
@@ -1049,6 +1057,7 @@ def cmd_dump_pt(args):
             "config": preprocess_config.to_dict() if hasattr(preprocess_config, "to_dict") else None,
         },
         "device": device,
+        "tf32_disabled": tf32_disabled,
         "torch": torch.__version__,
         "cuda": getattr(torch.version, "cuda", None),
         "model_class": type(model).__name__,
