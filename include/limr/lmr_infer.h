@@ -43,6 +43,18 @@ LMR_API int lmr_infer(LmrContext* ctx,
    mode 1: threshold the anomaly_map with lmr_create's threshold (adjustable). */
 LMR_API void lmr_set_mask_mode(LmrContext* ctx, int mode);
 
+/* P2 A5.2 debug-only entry point: run exactly the same host-side preprocessing as
+   lmr_infer (H2D copy -> NPP resize / optional edge-replicated padding -> BGR->RGB
+   layout kernel with [0,1] scaling) and copy the resulting engine input tensor back
+   to the host.
+   bgr: pointer to contiguous BGR memory of width high_w, height high_h.
+   out_chw: caller buffer of at least 3*input_h*input_w floats, filled with the
+            NCHW tensor that would be handed to TensorRT (channel 0 = R).
+   Returns 0 on success, non-zero on failure. This does not run the network. */
+LMR_API int lmr_preprocess_debug(LmrContext* ctx,
+                                 const uint8_t* bgr, int high_w, int high_h,
+                                 float* out_chw);
+
 /* Destroy the context and release all GPU resources. */
 LMR_API void lmr_destroy(LmrContext* ctx);
 

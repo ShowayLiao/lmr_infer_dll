@@ -679,6 +679,12 @@ void* TrtEngine::getBuffer(const std::string& name) {
     return nullptr;
 }
 
+void* TrtEngine::inputDevicePtr() const {
+    const auto it = bindings_.find(input_name_);
+    if (it == bindings_.end()) return nullptr;
+    return it->second.buffer;
+}
+
 const Binding* TrtEngine::getTensorInfo(const std::string& name) const {
     const auto it = bindings_.find(name);
     return it == bindings_.end() ? nullptr : &it->second;

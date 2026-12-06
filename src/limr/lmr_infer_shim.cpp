@@ -95,6 +95,61 @@ struct LmrContext {
     std::vector<uint8_t> h_mask;
 };
 
+namespace {
+
+// P2 A5.2: the complete host-side preprocessing of one frame into the engine input
+// tensor: H2D copy -> NPP resize (plus optional edge-replicated padding) -> layout
+// kernel (BGR -> RGB, [0,1] scaling, optional normalization). Shared by lmr_infer()
+// and lmr_preprocess_debug() so the debug entry point exercises exactly the
+// production path instead of a re-implementation.
+// Returns 0 on success, -2 on a CUDA/NPP failure.
+int preprocess_frame_to_input(LmrContext* ctx, const uint8_t* bgr, int high_w, int high_h) {
+    cudaStream_t s = ctx->stream;
+    const size_t src_bytes = (size_t)high_w * high_h * 3;
+    if (src_bytes > ctx->d_bgr_cap) {
+        ctx->d_bgr = make_device_buffer(src_bytes);
+        ctx->d_bgr_cap = src_bytes;
+    }
+    if (cudaMemcpyAsync(ctx->d_bgr.get(), bgr, src_bytes,
+                        cudaMemcpyHostToDevice, s) != cudaSuccess) return -2;
+
+    NppStreamContext npp_ctx{};
+    if (nppGetStreamContext(&npp_ctx) != NPP_SUCCESS) return -2;
+    npp_ctx.hStream = s;
+    const NppiSize oSrcSize = { high_w, high_h };
+    const NppiRect oSrcROI = { 0, 0, high_w, high_h };
+    const NppiSize oDstSize = { ctx->input_w, ctx->input_h };
+    if (ctx->inner_w == ctx->input_w && ctx->inner_h == ctx->input_h) {
+        // no built-in crop padding (the default): the frame fills the tensor
+        const NppiRect oDstROI = { 0, 0, ctx->input_w, ctx->input_h };
+        if (nppiResize_8u_C3R_Ctx(
+                (const Npp8u*)ctx->d_bgr.get(), high_w * 3, oSrcSize, oSrcROI,
+                (Npp8u*)ctx->d_resized.get(), ctx->input_w * 3, oDstSize, oDstROI,
+                NPPI_INTER_LINEAR, npp_ctx) != NPP_SUCCESS) return -2;
+    }
+    else {
+        // stretch the frame into the inner buffer first (an ordinary whole-image
+        // resize), then drop it into the middle of the tensor with an edge
+        // replicated margin -- see paddedGeometry / placePaddedBGRKernel
+        const NppiSize oInnerSize = { ctx->inner_w, ctx->inner_h };
+        const NppiRect oInnerROI = { 0, 0, ctx->inner_w, ctx->inner_h };
+        if (nppiResize_8u_C3R_Ctx(
+                (const Npp8u*)ctx->d_bgr.get(), high_w * 3, oSrcSize, oSrcROI,
+                (Npp8u*)ctx->d_inner.get(), ctx->inner_w * 3, oInnerSize, oInnerROI,
+                NPPI_INTER_LINEAR, npp_ctx) != NPP_SUCCESS) return -2;
+        launchPlacePaddedBGR((const uint8_t*)ctx->d_inner.get(), ctx->inner_w, ctx->inner_h,
+                             (uint8_t*)ctx->d_resized.get(), ctx->input_w, ctx->input_h,
+                             ctx->off_x, ctx->off_y, s);
+    }
+
+    launchLayoutConvertNorm((uint8_t*)ctx->d_resized.get(),
+                            (float*)ctx->d_trt_input.get(),
+                            ctx->input_w, ctx->input_h, s, ctx->skip_normalization);
+    return 0;
+}
+
+} // namespace
+
 extern "C" {
 
 LmrContext* lmr_create(const char* engine_path, int input_w, int input_h,
@@ -188,46 +243,8 @@ int lmr_infer(LmrContext* ctx, const uint8_t* bgr, int high_w, int high_h,
     if (!ctx || !bgr || !mask_out || !score_out || !label_out) return -1;
     try {
         cudaStream_t s = ctx->stream;
-        const size_t src_bytes = (size_t)high_w * high_h * 3;
-        if (src_bytes > ctx->d_bgr_cap) {
-            ctx->d_bgr = make_device_buffer(src_bytes);
-            ctx->d_bgr_cap = src_bytes;
-        }
-        if (cudaMemcpyAsync(ctx->d_bgr.get(), bgr, src_bytes,
-                            cudaMemcpyHostToDevice, s) != cudaSuccess) return -2;
-
-        NppStreamContext npp_ctx{};
-        if (nppGetStreamContext(&npp_ctx) != NPP_SUCCESS) return -2;
-        npp_ctx.hStream = s;
-        const NppiSize oSrcSize = { high_w, high_h };
-        const NppiRect oSrcROI = { 0, 0, high_w, high_h };
-        const NppiSize oDstSize = { ctx->input_w, ctx->input_h };
-        if (ctx->inner_w == ctx->input_w && ctx->inner_h == ctx->input_h) {
-            // no built-in crop padding (the default): the frame fills the tensor
-            const NppiRect oDstROI = { 0, 0, ctx->input_w, ctx->input_h };
-            if (nppiResize_8u_C3R_Ctx(
-                    (const Npp8u*)ctx->d_bgr.get(), high_w * 3, oSrcSize, oSrcROI,
-                    (Npp8u*)ctx->d_resized.get(), ctx->input_w * 3, oDstSize, oDstROI,
-                    NPPI_INTER_LINEAR, npp_ctx) != NPP_SUCCESS) return -2;
-        }
-        else {
-            // stretch the frame into the inner buffer first (an ordinary whole-image
-            // resize), then drop it into the middle of the tensor with an edge
-            // replicated margin -- see paddedGeometry / placePaddedBGRKernel
-            const NppiSize oInnerSize = { ctx->inner_w, ctx->inner_h };
-            const NppiRect oInnerROI = { 0, 0, ctx->inner_w, ctx->inner_h };
-            if (nppiResize_8u_C3R_Ctx(
-                    (const Npp8u*)ctx->d_bgr.get(), high_w * 3, oSrcSize, oSrcROI,
-                    (Npp8u*)ctx->d_inner.get(), ctx->inner_w * 3, oInnerSize, oInnerROI,
-                    NPPI_INTER_LINEAR, npp_ctx) != NPP_SUCCESS) return -2;
-            launchPlacePaddedBGR((const uint8_t*)ctx->d_inner.get(), ctx->inner_w, ctx->inner_h,
-                                 (uint8_t*)ctx->d_resized.get(), ctx->input_w, ctx->input_h,
-                                 ctx->off_x, ctx->off_y, s);
-        }
-
-        launchLayoutConvertNorm((uint8_t*)ctx->d_resized.get(),
-                                (float*)ctx->d_trt_input.get(),
-                                ctx->input_w, ctx->input_h, s, ctx->skip_normalization);
+        const int prep = preprocess_frame_to_input(ctx, bgr, high_w, high_h);
+        if (prep != 0) return prep;
         ctx->engine.infer(ctx->d_trt_input.get(), 1, s);
 
         float* d_map = (float*)ctx->engine.getBuffer("anomaly_map");
@@ -263,6 +280,34 @@ int lmr_infer(LmrContext* ctx, const uint8_t* bgr, int high_w, int high_h,
 
         *label_out = lb ? 1 : 0;
         std::memcpy(mask_out, ctx->h_mask.data(), mask_bytes);
+        return 0;
+    } catch (...) {
+        return -3;
+    }
+}
+
+int lmr_preprocess_debug(LmrContext* ctx, const uint8_t* bgr, int high_w, int high_h,
+                         float* out_chw) {
+    if (!ctx || !bgr || !out_chw || high_w <= 0 || high_h <= 0) return -1;
+    try {
+        const int prep = preprocess_frame_to_input(ctx, bgr, high_w, high_h);
+        if (prep != 0) return prep;
+
+        const size_t expected_bytes = (size_t)ctx->input_w * ctx->input_h * 3 * sizeof(float);
+        const size_t input_bytes = ctx->engine.getInputSize();
+        void* d_engine_input = ctx->engine.inputDevicePtr();
+        if (!d_engine_input || input_bytes != expected_bytes ||
+            !ctx->d_trt_input.get()) return -2;
+
+        // Mirror lmr_infer(): the preprocessing kernel fills the staging buffer and
+        // TrtEngine::infer() copies it into the engine's bound input tensor. Do the
+        // same D2D copy here, then read back the engine input tensor so the debug
+        // output is byte-identical to what the network would consume.
+        if (cudaMemcpyAsync(d_engine_input, ctx->d_trt_input.get(), input_bytes,
+                            cudaMemcpyDeviceToDevice, ctx->stream) != cudaSuccess) return -2;
+        if (cudaMemcpyAsync(out_chw, d_engine_input, input_bytes,
+                            cudaMemcpyDeviceToHost, ctx->stream) != cudaSuccess) return -2;
+        if (cudaStreamSynchronize(ctx->stream) != cudaSuccess) return -2;
         return 0;
     } catch (...) {
         return -3;

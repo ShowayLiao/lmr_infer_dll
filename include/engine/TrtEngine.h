@@ -114,6 +114,12 @@ public:
     nvinfer1::Dims getInputShape() const;
     nvinfer1::Dims getOutputShape() const;
 
+    // P2 A5.2 (2026-12-06): device pointer of the active input tensor buffer.
+    // Exposed for the preprocessing-contract debug entry point only; it does not
+    // change inference semantics (the buffer is still filled by updateBindingBuffers
+    // and handed to enqueueV3 by infer()).
+    void* inputDevicePtr() const;
+
 private:
     bool loadFromPlan(const std::string& enginePath);
     bool buildFromOnnx(const std::string& onnxPath, const std::string& enginePath,

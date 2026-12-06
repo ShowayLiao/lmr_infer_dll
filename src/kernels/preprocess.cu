@@ -1,32 +1,43 @@
 #include <cuda_runtime.h>
 #include <cstdint>
 
+// P2 A5.1 (2026-12-06): the caller passes contiguous BGR (B at byte 0), while the
+// benchmark-v1 algorithm graph normalizes as if fed RGB (channel 0 = R). The DLL
+// must therefore convert the channel order here: plan 0 = R, 1 = G, 2 = B.
 __global__ void layoutConvertNormKernel(uint8_t* src, float* dst, int w, int h, bool skip_normalization) {
     int x = blockIdx.x * blockDim.x + threadIdx.x;
     int y = blockIdx.y * blockDim.y + threadIdx.y;
 
     if (x < w && y < h) {
-        int src_idx = (y * w + x) * 3;
-        
+        const int src_idx = (y * w + x) * 3;
+        const int plane = h * w;
+        const int dst_idx = y * w + x;
+
+        const float b = (float)src[src_idx + 0];
+        const float g = (float)src[src_idx + 1];
+        const float r = (float)src[src_idx + 2];
+        const float scale = 1.0f / 255.0f;
+
         if (skip_normalization) {
-            // Only do layout conversion, no normalization
-            float scale = 1.0f / 255.0f;
-            dst[0 * h * w + y * w + x] = (float)src[src_idx + 0] * scale;
-            dst[1 * h * w + y * w + x] = (float)src[src_idx + 1] * scale;
-            dst[2 * h * w + y * w + x] = (float)src[src_idx + 2] * scale;
+            // Only layout conversion (BGR -> RGB) and [0,1] scaling, no mean/std.
+            // The production path (skip_normalization = true) lands here: the graph
+            // applies ImageNet mean/std internally.
+            dst[0 * plane + dst_idx] = r * scale;
+            dst[1 * plane + dst_idx] = g * scale;
+            dst[2 * plane + dst_idx] = b * scale;
         } else {
-            // Do both layout conversion and normalization
-            float scale = 1.0f / 255.0f;
-            float mean_r = 0.485f;
-            float mean_g = 0.456f;
-            float mean_b = 0.406f;
-            float std_r = 0.229f;
-            float std_g = 0.224f;
-            float std_b = 0.225f;
-            
-            dst[0 * h * w + y * w + x] = ((float)src[src_idx + 0] * scale - mean_r) / std_r;
-            dst[1 * h * w + y * w + x] = ((float)src[src_idx + 1] * scale - mean_g) / std_g;
-            dst[2 * h * w + y * w + x] = ((float)src[src_idx + 2] * scale - mean_b) / std_b;
+            // Layout conversion + ImageNet normalization; mean/std follow the RGB
+            // plane order of the destination.
+            const float mean_r = 0.485f;
+            const float mean_g = 0.456f;
+            const float mean_b = 0.406f;
+            const float std_r = 0.229f;
+            const float std_g = 0.224f;
+            const float std_b = 0.225f;
+
+            dst[0 * plane + dst_idx] = (r * scale - mean_r) / std_r;
+            dst[1 * plane + dst_idx] = (g * scale - mean_g) / std_g;
+            dst[2 * plane + dst_idx] = (b * scale - mean_b) / std_b;
         }
     }
 }

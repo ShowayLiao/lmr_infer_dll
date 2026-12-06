@@ -37,6 +37,15 @@ add_custom_command(TARGET test_limr_dll POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "$<TARGET_FILE:lmr_infer>" "$<TARGET_FILE_DIR:test_limr_dll>")
 
+# P2 A5.4 (2026-12-06): preprocessing-contract self test for the BGR -> RGB layout
+# kernel behind lmr_preprocess_debug(). Pure addition; the lmr_infer target above
+# is untouched.
+add_executable(test_preprocess_contract test/test_preprocess_contract.cpp)
+target_link_libraries(test_preprocess_contract lmr_infer)
+add_custom_command(TARGET test_preprocess_contract POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "$<TARGET_FILE:lmr_infer>" "$<TARGET_FILE_DIR:test_preprocess_contract>")
+
 # ---------------------------------------------------------------------------
 # 20261014 Aux Streams 对照实验的两个辅助工具。
 #
