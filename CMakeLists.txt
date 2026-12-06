@@ -65,6 +65,14 @@ add_custom_command(TARGET limr_aux_bench POST_BUILD
         "$<TARGET_FILE:lmr_infer>" "$<TARGET_FILE_DIR:limr_aux_bench>")
 
 # ---------------------------------------------------------------------------
+# 20261112 H009 模块耗时实验的计时工具（纯增量，不影响上面的 DLL/辅助工具）。
+#   limr_layer_profile  直连 TensorRT 测量「设备输入 -> 模型输出」边界的逐迭代/逐层耗时，
+#                       支持 IProfiler 开关与输出张量 dump；见 tools/limr_layer_profile.cpp。
+# ---------------------------------------------------------------------------
+add_executable(limr_layer_profile tools/limr_layer_profile.cpp)
+target_link_libraries(limr_layer_profile nvinfer_11 cudart)
+
+# ---------------------------------------------------------------------------
 # 20261128 Auto Tiling P1–P3：CPU 切片规划 + 融合前处理 / 融合拼接 Kernel。
 #
 # 纯增量：上面的 lmr_infer 生产 DLL 源码、导出符号与链接库完全未变；本段只额外
