@@ -232,6 +232,24 @@ python convert_onnx_to_engine.py --onnx model.onnx --out model.engine --w 224 --
 
 ---
 
+## 🧪 实验报告（精度 / 性能）
+
+`reports/` 下是六次真机实验的可复现交付物（README + report.html + tools/ + bench/），
+总览与结论分级见 **[reports/README.md](reports/README.md)**：
+
+- [trt_precision_profiling](reports/trt_precision_profiling/README.md)：文件名里的 `fp16` 实际是 **FP32 存储 + TF32 计算**
+- [trt_fp16_debug](reports/trt_fp16_debug/README.md)：真 fp16 为什么 NaN —— 余弦链 `Σa²×Σb²` 溢出 65504
+- [trt_fp16_minfix_validation](reports/trt_fp16_minfix_validation/README.md)：fp16_minfix 全语料 0 翻转（**候选，待产线签字**）
+- [tensorrt_aux_streams](reports/tensorrt_aux_streams/README.md)：构建期 aux streams 无收益（<2.4% 换 7× 显存）
+- [trt_module_latency](reports/trt_module_latency/README.md)：1120 的模块耗时、单层热点与尾延迟归因
+- [trt_precision_boundary](reports/trt_precision_boundary/README.md)：精度零点、首爆张量与最小充分保护集（28 节点）
+
+> ⚠️ 本文件上面「模型转换」一节说“构建出的引擎均为 FP16”，是 TensorRT 10 时代的说法。
+> TRT 11.1 是 strongly-typed，引擎精度由 ONNX dtype 决定；实测生产引擎是 FP32 存储 + TF32 计算，
+> 以文件名或 `--fp16` 参数不能作为精度依据。依据见 [trt_precision_profiling](reports/trt_precision_profiling/README.md)。
+
+---
+
 ## 🚀 运行时依赖
 
 `lmr_infer.dll` 运行需加载以下 DLL（放在 exe 同目录或加入系统 PATH）：
