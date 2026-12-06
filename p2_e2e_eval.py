@@ -1532,8 +1532,15 @@ def _compare_numeric(ref_key, ref_array, cand_key, cand_array, tolerance, ref_me
         cand_bool = flat_cand > threshold
         check["threshold"] = threshold
         check["threshold_flips"] = int(np.count_nonzero(ref_bool != cand_bool))
-        if check["threshold_flips"]:
-            reasons.append("%d threshold flips (> %.6f)" % (check["threshold_flips"], threshold))
+        flip_fraction = check["threshold_flips"] / float(metrics["count"])
+        flip_fraction_max = float(tolerance.get("threshold_flip_fraction_max", 0.0))
+        check["threshold_flip_fraction"] = flip_fraction
+        check["threshold_flip_fraction_max"] = flip_fraction_max
+        if flip_fraction > flip_fraction_max:
+            reasons.append(
+                "%d threshold flips (%.3g > %.3g fraction, > %.6f)"
+                % (check["threshold_flips"], flip_fraction, flip_fraction_max, threshold)
+            )
     check["passed"] = not reasons
     check["reason"] = "; ".join(reasons) if reasons else "ok"
     return check
