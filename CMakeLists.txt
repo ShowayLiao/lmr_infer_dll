@@ -111,3 +111,62 @@ foreach(_tile_test IN ITEMS test_tile_planner test_tile_preprocess test_tile_sti
     add_executable(${_tile_test} test/${_tile_test}.cpp)
     target_link_libraries(${_tile_test} PRIVATE lmr_tiling)
 endforeach()
+
+# ---------------------------------------------------------------------------
+# P3.1 (2026-12-06) preprocessing parity harness.
+#
+# Operator-level A/B tool for the resize stage: NPP variants (uint8 and float32)
+# versus the torchvision-aligned kernel in src/kernels/preprocess.cu. Pure
+# addition: it compiles preprocess.cu a second time into a standalone EXE and
+# the lmr_infer target above is untouched.
+# ---------------------------------------------------------------------------
+add_executable(test_preprocess_parity
+    test/test_preprocess_parity.cu
+    src/kernels/preprocess.cu
+)
+target_link_libraries(test_preprocess_parity cudart nppc nppig)
+if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.18)
+    set_target_properties(test_preprocess_parity PROPERTIES CUDA_ARCHITECTURES 86)
+endif()
+
+# ---------------------------------------------------------------------------
+# P3.3 (2026-12-07) unified performance measurement harness.
+#
+# Pure addition: compiles the production stage sequence (TrtEngine plus the
+# exact preprocess/postprocess kernels) into a standalone measurement EXE.
+# The lmr_infer DLL target above and its sources/symbols are untouched.
+# ---------------------------------------------------------------------------
+add_executable(p3_perf_components
+    tools/p3_perf_components.cpp
+    src/engine/trt_engine.cpp
+    src/kernels/preprocess.cu
+    src/kernels/postprocess_mask.cu
+)
+# Uses the production TrtEngine directly so that the measured stage sequence
+# matches lmr_infer.dll; the tool never links or rebuilds the DLL.
+target_link_libraries(p3_perf_components nvinfer_11 nvonnxparser_11 cudart nppc nppig psapi)
+if(WIN32)
+    target_link_libraries(p3_perf_components bcrypt)
+endif()
+if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.18)
+    set_target_properties(p3_perf_components PROPERTIES CUDA_ARCHITECTURES 86)
+endif()
+if(MSVC)
+    target_compile_options(p3_perf_components PRIVATE
+        $<$<COMPILE_LANGUAGE:CUDA>:SHELL:-Xcompiler "/utf-8">)
+endif()
+
+# ---------------------------------------------------------------------------
+# P3.4b (2026-12-07) deployment delivery-contract guard test.
+#
+# Pure addition: compiles src/engine/trt_engine.cpp into a standalone EXE that
+# asserts the engine-cache identity (ONNX content hash / shape / requested
+# precision / TF32 policy / schema version), the explicit rejection of raw-only
+# engines, and the shape-mismatch / corrupt-engine error paths. It performs no
+# inference and does not touch the lmr_infer DLL target above.
+# ---------------------------------------------------------------------------
+add_executable(test_engine_contract
+    test/test_engine_contract.cpp
+    src/engine/trt_engine.cpp
+)
+target_link_libraries(test_engine_contract nvinfer_11 nvonnxparser_11 cudart)
