@@ -1369,6 +1369,10 @@ def _load_key_map(path):
 
 
 def _tolerance_for(ref_key, tolerances):
+    if ref_key == "anomaly_map":
+        merged = dict(tolerances.get("anomaly_map", {}))
+        merged.update(tolerances.get("deployment_anomaly_map", {}))
+        return merged
     if ref_key in tolerances:
         return tolerances[ref_key]
     if ref_key == "raw_pred_score":
