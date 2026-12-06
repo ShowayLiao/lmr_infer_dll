@@ -78,6 +78,37 @@ std::string dimsToString(const nvinfer1::Dims& dims) {
     return out.str();
 }
 
+// Parse (H, W) from an anomaly_map/pred_mask tensor whose dims are [1,1,H,W] or
+// [1,H,W]. Mirrors the same helper in src/limr/lmr_infer_shim.cpp so the engine
+// guard and the runtime consumer agree on the accepted output contract.
+bool parseAnomalyMapDims(const nvinfer1::Dims& dims, int& out_h, int& out_w) {
+    int h = 0, w = 0;
+    if (dims.nbDims == 4) {
+        if (dims.d[0] != 1 || dims.d[1] != 1) return false;
+        h = static_cast<int>(dims.d[2]);
+        w = static_cast<int>(dims.d[3]);
+    } else if (dims.nbDims == 3) {
+        if (dims.d[0] != 1) return false;
+        h = static_cast<int>(dims.d[1]);
+        w = static_cast<int>(dims.d[2]);
+    } else {
+        return false;
+    }
+    if (h <= 0 || w <= 0) return false;
+    out_h = h;
+    out_w = w;
+    return true;
+}
+
+const char* roleName(EngineRole role) {
+    switch (role) {
+        case EngineRole::Deploy: return "deploy";
+        case EngineRole::Raw: return "raw";
+        case EngineRole::Unknown: return "unknown";
+    }
+    return "unknown";
+}
+
 // 20261014 Phase 3.2：把引擎的“运行时事实”打印全，供 Aux Streams 实验核对。
 // 关键点是把构建期请求的上限与引擎实际启用的辅助流数量分开记录：TensorRT 可能用到
 // 比 maxAuxStreams 更少的辅助流（网络并行度不足或它判断加速无收益），把构建参数
@@ -139,40 +170,126 @@ TrtEngine::~TrtEngine() {
 
 bool TrtEngine::load(const std::string& modelPath, Precision precision,
                      int dynamic_input_height, int dynamic_input_width) {
+    last_error_.clear();
+    contract_ = EngineContract{};
     try {
         if (dynamic_input_height <= 0 || dynamic_input_width <= 0) {
             throw std::invalid_argument("TensorRT profile dimensions must be positive");
         }
-        std::filesystem::path path(modelPath);
-        std::string extension = path.extension().string();
-        
+        const std::filesystem::path path(modelPath);
+        const std::string extension = path.extension().string();
+
         if (extension == ".engine") {
-            if (!loadFromPlan(modelPath)) return false;
-            if (isInputSpatialDynamic() && !setInputShape(dynamic_input_height, dynamic_input_width)) {
+            // P3.4b: a prebuilt engine is a delivery artifact. Validate its I/O
+            // contract before it can reach lmr_infer(); raw-only engines (no
+            // pred_label/pred_mask) are rejected explicitly here instead of
+            // failing later inside the inference call.
+            if (!loadFromPlan(modelPath)) {
+                if (last_error_.empty()) last_error_ = "Failed to load engine: " + modelPath;
+                return false;
+            }
+            if (isInputSpatialDynamic()) {
+                if (!setInputShape(dynamic_input_height, dynamic_input_width)) {
+                    last_error_ = "Engine input shape mismatch: dynamic engine does not support the requested " +
+                                  std::to_string(dynamic_input_width) + "x" + std::to_string(dynamic_input_height) +
+                                  " input";
+                    clearLoadedEngine();
+                    return false;
+                }
+            } else {
+                const nvinfer1::Dims input_dims = getInputShape();
+                if (input_dims.nbDims != 4 || input_dims.d[2] != dynamic_input_height ||
+                    input_dims.d[3] != dynamic_input_width) {
+                    last_error_ = "Engine input shape mismatch: engine " + dimsToString(input_dims) +
+                                  " does not match requested [1,3," + std::to_string(dynamic_input_height) + "," +
+                                  std::to_string(dynamic_input_width) + "]";
+                    clearLoadedEngine();
+                    return false;
+                }
+            }
+            if (!validateLoadedContract(precision)) {
                 clearLoadedEngine();
                 return false;
             }
             return true;
-        } else if (extension == ".onnx") {
-            const std::string enginePath = getEngineCachePath(
-                path, precision, dynamic_input_height, dynamic_input_width).string();
-            const bool cacheIsFresh = std::filesystem::exists(enginePath) &&
-                std::filesystem::last_write_time(enginePath) >= std::filesystem::last_write_time(path);
+        }
 
-            if (cacheIsFresh && loadFromPlan(enginePath)) {
-                if (!isInputSpatialDynamic() || setInputShape(dynamic_input_height, dynamic_input_width)) {
-                    return true;
+        if (extension == ".onnx") {
+            EngineCacheKey key;
+            key.requested_precision = precision;
+            key.profile_height = dynamic_input_height;
+            key.profile_width = dynamic_input_width;
+            key.tf32_disabled = true;  // rebuilds never re-enable TF32 (see docs/model_delivery_contract.md)
+            const std::filesystem::path enginePath = getEngineCachePath(path, key);
+            const bool cacheExists = std::filesystem::exists(enginePath);
+
+            if (cacheExists) {
+                // The ONNX content hash is part of the cache name, so a fresh
+                // cache for this exact ONNX cannot be content-stale; only an
+                // older timestamp (e.g. ONNX re-exported with identical bytes)
+                // triggers a rebuild.
+                const bool cacheIsFresh =
+                    std::filesystem::last_write_time(enginePath) >= std::filesystem::last_write_time(path);
+                if (!cacheIsFresh) {
+                    std::cout << "[INFO] Engine cache is older than the ONNX; rebuilding: "
+                              << enginePath.string() << std::endl;
+                } else {
+                    std::cout << "[INFO] Reusing engine cache: " << enginePath.string() << std::endl;
+                    if (loadFromPlan(enginePath.string())) {
+                        const bool shapeOk = !isInputSpatialDynamic() ||
+                            setInputShape(dynamic_input_height, dynamic_input_width);
+                        if (shapeOk && validateLoadedContract(precision)) {
+                            return true;
+                        }
+                    }
+                    // A cache that exists under the exact current key but does
+                    // not satisfy the contract is an operator error: refuse to
+                    // silently overwrite/rebuild it. Deleting or re-exporting
+                    // is an explicit action (see the delivery contract).
+                    last_error_ = "Cached engine '" + enginePath.string() +
+                                  "' does not satisfy the delivery contract: " + last_error_ +
+                                  ". Refusing to silently rebuild; delete the cache file or rebuild it explicitly.";
+                    clearLoadedEngine();
+                    return false;
                 }
-                std::cout << "[INFO] Cached engine does not support requested input shape; rebuilding" << std::endl;
-                clearLoadedEngine();
             }
+
             // maxAuxStreams = -1：运行时自动建缓存引擎时保持 TensorRT 的默认
             // 启发式，与本次 Aux Streams 实验之前的行为逐位一致。
-            return buildFromOnnx(modelPath, enginePath, precision, dynamic_input_height, dynamic_input_width, -1);
-        } else {
-            throw std::runtime_error("Unsupported model format: " + extension);
+            if (!buildFromOnnx(modelPath, enginePath.string(), precision, dynamic_input_height,
+                               dynamic_input_width, -1, /*disable_tf32=*/true)) {
+                if (last_error_.empty()) last_error_ = "Failed to build engine from ONNX: " + modelPath;
+                return false;
+            }
+
+            // A static ONNX whose real input shape differs from the requested
+            // one must never be cached under a lying key. Dynamic ONNX inputs
+            // are legitimately -1 on the spatial axes; buildFromOnnx() already
+            // applied the requested profile shape for those, so only static
+            // engines are cross-checked here.
+            if (!isInputSpatialDynamic()) {
+                const nvinfer1::Dims built = getInputShape();
+                if (built.nbDims != 4 || built.d[2] != dynamic_input_height ||
+                    built.d[3] != dynamic_input_width) {
+                    last_error_ = "ONNX input shape " + dimsToString(built) +
+                                  " does not match requested [" + std::to_string(dynamic_input_height) + "," +
+                                  std::to_string(dynamic_input_width) + "]; engine cache was not kept";
+                    clearLoadedEngine();
+                    std::error_code ec;
+                    std::filesystem::remove(enginePath, ec);
+                    return false;
+                }
+            }
+            if (!validateLoadedContract(precision)) {
+                clearLoadedEngine();
+                return false;
+            }
+            return true;
         }
+
+        throw std::runtime_error("Unsupported model format: " + extension);
     } catch (const std::exception& e) {
+        last_error_ = e.what();
         std::cerr << "Failed to load model: " << e.what() << std::endl;
         return false;
     }
@@ -218,6 +335,7 @@ bool TrtEngine::loadFromPlan(const std::string& planPath) {
         std::cout << "[INFO] Engine loaded from: " << planPath << std::endl;
         return true;
     } catch (const std::exception& e) {
+        last_error_ = e.what();
         clearLoadedEngine();
         std::cerr << "Failed to load plan: " << e.what() << std::endl;
         return false;
@@ -232,7 +350,7 @@ std::unique_ptr<nvinfer1::IHostMemory>
 TrtEngine::buildSerializedNetwork(const std::string& onnxPath, Precision precision,
                                   int dynamic_input_height, int dynamic_input_width,
                                   int maxAuxStreams, Logger& logger,
-                                  ProfilingVerbosity profiling_verbosity) {
+                                  ProfilingVerbosity profiling_verbosity, bool disable_tf32) {
     auto builder = std::unique_ptr<nvinfer1::IBuilder>(nvinfer1::createInferBuilder(logger));
     if (!builder) {
         throw std::runtime_error("Failed to create builder");
@@ -278,6 +396,25 @@ TrtEngine::buildSerializedNetwork(const std::string& onnxPath, Precision precisi
     }
 #endif
     // Precision::FP32 -> keep the builder default (no flag).
+
+    // P3.4b: TF32 policy. TensorRT >= 11 enables kTF32 by default for FP32
+    // tensors, which silently lowers the arithmetic precision of "fp32"
+    // engines. Delivery/rebuild paths disable it explicitly so that the engine
+    // really computes in IEEE FP32; only the A-arm research builders may keep
+    // TF32 on. The policy is part of EngineCacheKey and of the delivery
+    // contract (docs/model_delivery_contract.md).
+#if NV_TENSORRT_MAJOR >= 11
+    if (disable_tf32) {
+        config->clearFlag(nvinfer1::BuilderFlag::kTF32);
+    } else {
+        config->setFlag(nvinfer1::BuilderFlag::kTF32);
+    }
+    const bool tf32_effective = config->getFlag(nvinfer1::BuilderFlag::kTF32);
+    if (tf32_effective == disable_tf32) {
+        throw std::runtime_error("Failed to apply the requested TF32 policy");
+    }
+    std::cout << "[INFO] Builder TF32: " << (tf32_effective ? "enabled" : "disabled") << std::endl;
+#endif
 
     config->setMemoryPoolLimit(nvinfer1::MemoryPoolType::kWORKSPACE, 1U << 30);
 
@@ -366,11 +503,11 @@ TrtEngine::buildSerializedNetwork(const std::string& onnxPath, Precision precisi
 
 bool TrtEngine::buildFromOnnx(const std::string& onnxPath, const std::string& enginePath,
                               Precision precision, int dynamic_input_height, int dynamic_input_width,
-                              int maxAuxStreams) {
+                              int maxAuxStreams, bool disable_tf32) {
     try {
         clearLoadedEngine();
         auto plan = buildSerializedNetwork(onnxPath, precision, dynamic_input_height, dynamic_input_width,
-                                           maxAuxStreams, logger_);
+                                           maxAuxStreams, logger_, ProfilingVerbosity::Unset, disable_tf32);
         if (!plan) {
             throw std::runtime_error("Failed to build serialized network");
         }
@@ -415,6 +552,7 @@ bool TrtEngine::buildFromOnnx(const std::string& onnxPath, const std::string& en
         std::cout << "[INFO] Engine built from ONNX and saved to: " << enginePath << std::endl;
         return true;
     } catch (const std::exception& e) {
+        last_error_ = e.what();
         clearLoadedEngine();
         std::cerr << "Failed to build engine from ONNX: " << e.what() << std::endl;
         return false;
@@ -523,12 +661,22 @@ bool TrtEngine::allocateBuffers(int maxBatchSize) {
 }
 
 std::filesystem::path TrtEngine::getEngineCachePath(const std::filesystem::path& onnxPath,
-                                                    Precision precision,
-                                                    int profileHeight,
-                                                    int profileWidth) {
-    const std::string filename = onnxPath.stem().string() + "." + precisionTag(precision) + "." +
-        std::to_string(profileHeight) + "x" + std::to_string(profileWidth) + ".onnx-" +
-        fileIdentityToken(onnxPath) + ".engine";
+                                                    const EngineCacheKey& key) {
+    // Deterministic identity for a derived engine cache. Every input that can
+    // change the engine bytes is encoded here:
+    //   * source ONNX content hash (FNV-1a over the file bytes),
+    //   * profile/input shape,
+    //   * requested precision (the builder flag request; TensorRT >= 11 derives
+    //     the actual precision from the ONNX tensor dtypes regardless),
+    //   * TF32 policy,
+    //   * cache schema version (bumped when this naming or its meaning changes).
+    // A cache can therefore never be silently reused under a different identity.
+    const std::string filename = onnxPath.stem().string() + "." +
+        std::to_string(key.profile_height) + "x" + std::to_string(key.profile_width) +
+        ".onnx-" + fileIdentityToken(onnxPath) +
+        (key.tf32_disabled ? ".tf32off" : ".tf32on") +
+        ".req" + precisionTag(key.requested_precision) +
+        ".s" + std::to_string(key.schema_version) + ".engine";
     return onnxPath.parent_path() / filename;
 }
 
@@ -601,6 +749,7 @@ void TrtEngine::clearLoadedEngine() {
     input_name_.clear();
     input_spatial_dynamic_ = false;
     initialized_ = false;
+    contract_ = EngineContract{};
 }
 
 void TrtEngine::freeBuffers() {
@@ -762,6 +911,121 @@ int TrtEngine::getNbAuxStreams() const {
     return engine_ ? engine_->getNbAuxStreams() : -1;
 }
 
+const EngineContract& TrtEngine::getEngineContract() const {
+    return contract_;
+}
+
+const std::string& TrtEngine::lastError() const {
+    return last_error_;
+}
+
+bool TrtEngine::validateLoadedContract(Precision requested_precision) {
+    contract_ = EngineContract{};
+
+    // The single input must be the LiMR RGB image tensor: NCHW float32,
+    // batch 1, three channels. Shape is matched separately by load().
+    const Binding* input = nullptr;
+    for (const auto& pair : bindings_) {
+        if (!pair.second.isInput) continue;
+        if (input != nullptr) {
+            last_error_ = "Delivery contract violation: engine exposes multiple inputs";
+            return false;
+        }
+        input = &pair.second;
+    }
+    if (input == nullptr) {
+        last_error_ = "Delivery contract violation: engine does not expose an input tensor";
+        return false;
+    }
+    if (input->name != "input") {
+        last_error_ = "Delivery contract violation: input tensor is '" + input->name +
+                      "', expected 'input'";
+        return false;
+    }
+    if (input->type != nvinfer1::DataType::kFLOAT || input->dims.nbDims != 4 ||
+        input->dims.d[0] != 1 || input->dims.d[1] != 3) {
+        last_error_ = std::string("Delivery contract violation: input must be float32 [1,3,H,W], got ") +
+                      dataTypeName(input->type) + " " + dimsToString(input->dims);
+        return false;
+    }
+
+    // Deploy engines expose exactly the four tensors consumed by lmr_infer().
+    const Binding* score = getTensorInfo("pred_score");
+    const Binding* label = getTensorInfo("pred_label");
+    const Binding* map = getTensorInfo("anomaly_map");
+    const Binding* mask = getTensorInfo("pred_mask");
+    if (score == nullptr || map == nullptr) {
+        last_error_ = "Delivery contract violation: engine is not a LiMR deploy engine "
+                      "(missing pred_score and/or anomaly_map)";
+        return false;
+    }
+    if (label == nullptr || mask == nullptr) {
+        // Raw-only engines are a research artifact: they carry score+map for
+        // diagnostic comparisons only and must never reach lmr_infer().
+        last_error_ = "raw-only engine rejected: missing pred_label and/or pred_mask; the DLL "
+                      "requires a deploy engine exported with the full four-tensor output "
+                      "contract (see docs/model_delivery_contract.md)";
+        return false;
+    }
+    if (score->type != nvinfer1::DataType::kFLOAT || score->dims.nbDims != 1 ||
+        score->dims.d[0] != 1) {
+        last_error_ = std::string("Delivery contract violation: pred_score must be float32 [1], got ") +
+                      dataTypeName(score->type) + " " + dimsToString(score->dims);
+        return false;
+    }
+    if (map->type != nvinfer1::DataType::kFLOAT) {
+        last_error_ = std::string("Delivery contract violation: anomaly_map must be float32, got ") +
+                      dataTypeName(map->type);
+        return false;
+    }
+    int map_h = 0;
+    int map_w = 0;
+    if (!parseAnomalyMapDims(map->dims, map_h, map_w)) {
+        last_error_ = "Delivery contract violation: anomaly_map shape " + dimsToString(map->dims) +
+                      " is not [1,1,H,W] or [1,H,W]";
+        return false;
+    }
+    if (label->type != nvinfer1::DataType::kBOOL || label->dims.nbDims != 1 ||
+        label->dims.d[0] != 1) {
+        last_error_ = std::string("Delivery contract violation: pred_label must be bool [1], got ") +
+                      dataTypeName(label->type) + " " + dimsToString(label->dims);
+        return false;
+    }
+    int mask_h = 0;
+    int mask_w = 0;
+    if (mask->type != nvinfer1::DataType::kBOOL ||
+        !parseAnomalyMapDims(mask->dims, mask_h, mask_w) || mask_h != map_h || mask_w != map_w) {
+        last_error_ = "Delivery contract violation: pred_mask must be bool with the same "
+                      "[1,1,H,W]/[1,H,W] shape as anomaly_map";
+        return false;
+    }
+
+    contract_.role = EngineRole::Deploy;
+    contract_.input_name = input->name;
+    contract_.input_height = static_cast<int>(input->dims.d[2]);
+    contract_.input_width = static_cast<int>(input->dims.d[3]);
+    contract_.output_height = map_h;
+    contract_.output_width = map_w;
+    contract_.detail = "deploy engine: input " + dimsToString(input->dims) + " " +
+                       dataTypeName(input->type) +
+                       "; outputs pred_score/pred_label/anomaly_map/pred_mask";
+    std::cout << "[INFO] Engine delivery contract: role=deploy input="
+              << dimsToString(input->dims) << " " << dataTypeName(input->type)
+              << " map=" << map_h << "x" << map_w
+              << " requested_precision=" << precisionTag(requested_precision)
+              << " TensorRT=" << NV_TENSORRT_MAJOR << "." << NV_TENSORRT_MINOR << std::endl;
+#if NV_TENSORRT_MAJOR >= 11
+    if (requested_precision == Precision::FP16) {
+        // TensorRT 11 is strongly typed: the builder flag no longer selects the
+        // precision, the ONNX tensor dtypes do. Keep the request visible instead
+        // of pretending it was honoured.
+        std::cout << "[WARN] Requested FP16, but TensorRT >= 11 follows the ONNX tensor dtypes; "
+                     "actual input dtype is " << dataTypeName(input->type) << std::endl;
+    }
+#endif
+    return true;
+}
+
 bool TrtEngine::buildEngineFile(const std::string& onnxPath,
                                 const std::string& outputEnginePath,
                                 Precision precision,
@@ -780,7 +1044,7 @@ bool TrtEngine::buildEngineFile(const std::string& onnxPath,
         const auto buildStart = std::chrono::steady_clock::now();
         std::unique_ptr<nvinfer1::IHostMemory> plan = buildSerializedNetwork(
             onnxPath, precision, dynamic_input_height, dynamic_input_width, maxAuxStreams, logger_,
-            profiling_verbosity);
+            profiling_verbosity, /*disable_tf32=*/false);
         const double buildSeconds =
             std::chrono::duration<double>(std::chrono::steady_clock::now() - buildStart).count();
         if (!plan) {

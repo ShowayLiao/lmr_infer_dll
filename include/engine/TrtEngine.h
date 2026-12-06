@@ -18,6 +18,47 @@ enum class Precision {
     INT8
 };
 
+// ---------------------------------------------------------------------------
+// P3.4b (2026-12-07) deployment delivery contract + cache identity.
+//
+// The DLL only serves "deploy" engines: input "input" + outputs pred_score,
+// pred_label, anomaly_map and pred_mask. Engines built from "raw" ONNX expose
+// only pred_score + anomaly_map; they are a research artifact and must never be
+// handed to lmr_create()/TrtEngine::load(). load() rejects them explicitly
+// instead of failing later inside lmr_infer().
+// ---------------------------------------------------------------------------
+enum class EngineRole {
+    Deploy,
+    Raw,
+    Unknown,
+};
+
+struct EngineContract {
+    EngineRole role = EngineRole::Unknown;
+    std::string input_name;
+    int input_height = 0;
+    int input_width = 0;
+    int output_height = 0;
+    int output_width = 0;
+    std::string detail;
+};
+
+// Cache identity schema version. Bump when the meaning of any field encoded in
+// getEngineCachePath() changes; engines cached under an older schema are simply
+// not reused (they are derived artifacts, never model deliverables).
+inline constexpr int kEngineCacheSchemaVersion = 2;
+
+// Everything that must be distinguished before an ONNX-derived engine cache can
+// be trusted: the source ONNX content hash (encoded from the ONNX bytes), the
+// input shape, the requested precision, the TF32 policy and the schema version.
+struct EngineCacheKey {
+    Precision requested_precision = Precision::FP32;
+    int profile_height = 0;
+    int profile_width = 0;
+    bool tf32_disabled = true;
+    int schema_version = kEngineCacheSchemaVersion;
+};
+
 struct Binding {
     int index = -1;
     std::string name;
@@ -53,10 +94,13 @@ public:
     static bool calculateTensorBytes(const nvinfer1::Dims& dims,
                                      nvinfer1::DataType type,
                                      size_t& bytes);
+    // P3.4b: deterministic cache name that distinguishes the source ONNX content
+    // hash, the input shape, the requested precision, the TF32 policy and the
+    // cache schema version. The name is only an identity; the precision the
+    // engine really runs at is never inferred from it (TensorRT 11 is strongly
+    // typed and follows the ONNX tensor dtypes).
     static std::filesystem::path getEngineCachePath(const std::filesystem::path& onnxPath,
-                                                    Precision precision,
-                                                    int profileHeight,
-                                                    int profileWidth);
+                                                    const EngineCacheKey& key);
 
     // 20261014 Aux Streams 对照实验：离线把 ONNX 构建成引擎文件。
     //
@@ -95,6 +139,13 @@ public:
     // 引擎实际使用的辅助流数量（<= 构建时的 maxAuxStreams）。未加载引擎时返回 -1。
     int getNbAuxStreams() const;
 
+    // P3.4b: contract classified during the last successful load(); role Deploy
+    // only. getEngineContract() is empty until an engine has been validated.
+    const EngineContract& getEngineContract() const;
+    // Human-readable reason for the most recent load()/build failure. Cleared at
+    // the beginning of every load() call.
+    const std::string& lastError() const;
+
     void infer(void* inputData, int batchSize = 1, cudaStream_t stream = nullptr);
 
     void* getBuffer(const std::string& name);
@@ -124,13 +175,17 @@ private:
     bool loadFromPlan(const std::string& enginePath);
     bool buildFromOnnx(const std::string& onnxPath, const std::string& enginePath,
                        Precision precision, int dynamic_input_height, int dynamic_input_width,
-                       int maxAuxStreams);
+                       int maxAuxStreams, bool disable_tf32 = true);
+    // P3.4b: classify the loaded engine against the delivery contract; fills
+    // contract_/last_error_ and rejects raw-only or malformed engines.
+    bool validateLoadedContract(Precision requested_precision);
     // 解析 ONNX 并序列化引擎，只做“构建”这一半；调用方决定落到哪个路径。
     static std::unique_ptr<nvinfer1::IHostMemory>
     buildSerializedNetwork(const std::string& onnxPath, Precision precision,
                            int dynamic_input_height, int dynamic_input_width,
                            int maxAuxStreams, Logger& logger,
-                           ProfilingVerbosity profiling_verbosity = ProfilingVerbosity::Unset);
+                           ProfilingVerbosity profiling_verbosity = ProfilingVerbosity::Unset,
+                           bool disable_tf32 = true);
     bool saveEngine(const std::string& enginePath, const void* data, size_t size);
     std::vector<char> readBinaryFile(const std::string& path);
     bool allocateBuffers(int maxBatchSize);
@@ -150,6 +205,8 @@ private:
     bool input_spatial_dynamic_ = false;
     int max_batch_size_;
     bool initialized_;
+    EngineContract contract_;
+    std::string last_error_;
 };
 
 } // namespace trt
