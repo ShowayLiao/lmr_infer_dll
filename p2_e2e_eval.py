@@ -52,6 +52,7 @@ import numpy as np
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 DEFAULT_TRT_LIB = Path(r"C:\deps\TensorRT-11.1.0.106\lib")
+DEFAULT_TRT_BIN = DEFAULT_TRT_LIB.parent / "bin"
 DEFAULT_TRT_PY = SCRIPT_DIR / "run_1120" / "_trtpy"
 DEFAULT_DLL = SCRIPT_DIR / "build" / "Release" / "lmr_infer.dll"
 DEFAULT_TOLERANCE_PATH = Path(r"F:\p1_e2e\parity_tolerances.json")
@@ -219,28 +220,46 @@ def _find_cuda_bin():
     return None
 
 
+_DLL_DIR_HANDLES = []
+
+
 def configure_native_dirs(trt_lib=None):
-    """Register TensorRT / CUDA DLL directories for ctypes loads."""
-    dirs = []
-    trt_candidates = [Path(trt_lib) if trt_lib else None, DEFAULT_TRT_LIB]
-    for candidate in trt_candidates:
-        if candidate and candidate.is_dir():
-            dirs.append(str(candidate))
+    """Register TensorRT / CUDA DLL directories for ctypes loads.
+
+    TensorRT 11 ships the importable DLLs in ``bin``; ``lib`` only holds the
+    ``.lib`` import stubs.  Both the explicit ``trt_lib`` directory and its
+    sibling ``bin`` are registered so that ``import tensorrt`` and
+    ``ctypes.CDLL(lmr_infer.dll)`` can resolve ``nvinfer_11.dll`` and cudart.
+    """
+    candidates = []
+    if trt_lib:
+        candidates.append(Path(trt_lib))
+    candidates.append(DEFAULT_TRT_LIB)
+    candidates.append(DEFAULT_TRT_BIN)
+    for base in list(candidates):
+        candidates.append(base.parent / "bin")
     cuda_bin = _find_cuda_bin()
+    dirs = []
+    for candidate in candidates:
+        if candidate and candidate.is_dir():
+            resolved = str(candidate.resolve())
+            if resolved not in dirs:
+                dirs.append(resolved)
     if cuda_bin:
-        dirs.append(str(cuda_bin))
-    unique = []
+        resolved = str(cuda_bin.resolve())
+        if resolved not in dirs:
+            dirs.append(resolved)
     for item in dirs:
-        if item not in unique:
-            unique.append(item)
-    for item in unique:
         try:
-            os.add_dll_directory(item)
+            _DLL_DIR_HANDLES.append(os.add_dll_directory(item))
         except (AttributeError, OSError):
             pass
-    if unique:
-        os.environ["PATH"] = os.pathsep.join(unique) + os.pathsep + os.environ.get("PATH", "")
-    return unique
+    if dirs:
+        prefix = os.pathsep.join(dirs)
+        current = os.environ.get("PATH", "")
+        if not current.startswith(prefix):
+            os.environ["PATH"] = prefix + os.pathsep + current
+    return dirs
 
 
 # ---------------------------------------------------------------------------
@@ -473,10 +492,6 @@ def ensure_tensorrt():
     """Import the tensorrt python package, adding the local wheel path if needed."""
     import importlib
 
-    try:
-        return importlib.import_module("tensorrt")
-    except ImportError:
-        pass
     candidates = [
         os.environ.get("TENSORRT_PY"),
         str(DEFAULT_TRT_PY),
@@ -486,7 +501,13 @@ def ensure_tensorrt():
     for candidate in candidates:
         if candidate and Path(candidate).is_dir() and candidate not in sys.path:
             sys.path.insert(0, candidate)
-    return importlib.import_module("tensorrt")
+    try:
+        return importlib.import_module("tensorrt")
+    except (ImportError, OSError) as exc:
+        die(
+            "cannot import tensorrt (%s); ensure PATH contains %s and the CUDA v12.4 bin directory, "
+            "and that PYTHONPATH contains %s" % (exc, DEFAULT_TRT_BIN, DEFAULT_TRT_PY)
+        )
 
 
 def np_dtype_from_trt(trt, dtype):
@@ -602,7 +623,13 @@ def open_dll_context(args):
     dll_path = Path(args.dll) if getattr(args, "dll", None) else DEFAULT_DLL
     if not dll_path.is_file():
         die("lmr_infer.dll not found: %s (build it first or pass --dll)" % dll_path)
-    lib = ctypes.CDLL(str(dll_path))
+    try:
+        lib = ctypes.CDLL(str(dll_path))
+    except OSError as exc:
+        die(
+            "failed to load %s (%s); ensure the TensorRT 11 bin directory (%s) and the CUDA v12.4 "
+            "bin directory are on PATH, or run via run_1120/lmr_setup.add_runtime_dll_dirs" % (dll_path, exc, DEFAULT_TRT_BIN)
+        )
     _define_dll_prototypes(lib)
     engine_path = Path(args.engine)
     if not engine_path.is_file():
@@ -874,7 +901,13 @@ def cmd_dump_pt(args):
     try:
         preprocess_config = BenchmarkPreprocessConfig.load(str(config_path))
     except Exception as exc:  # noqa: BLE001
-        die("failed to load benchmark preprocess config: %s" % exc)
+        # Windows-authored JSON may carry a UTF-8 BOM; retry through utf-8-sig.
+        try:
+            with open(config_path, "r", encoding="utf-8-sig") as handle:
+                payload = json.load(handle)
+            preprocess_config = BenchmarkPreprocessConfig.from_dict(payload)
+        except Exception as retry_exc:  # noqa: BLE001
+            die("failed to load benchmark preprocess config (%s; BOM retry: %s)" % (exc, retry_exc))
 
     model, load_info = _load_limr_from_checkpoint(
         LiMR,
@@ -1087,14 +1120,14 @@ def cmd_run_ort(args):
 # ---------------------------------------------------------------------------
 def cmd_run_trt(args):
     """Run a serialized TensorRT engine on npz.preprocessed."""
-    configure_native_dirs(args.trt_lib)
-    trt = ensure_tensorrt()
     engine_path = Path(args.engine)
     if not engine_path.is_file():
         die("engine file not found: %s" % engine_path)
     data = load_npz(args.npz)
     if args.input_array not in data:
         die("input array %r not found in %s (arrays: %s)" % (args.input_array, args.npz, sorted(data)))
+    configure_native_dirs(args.trt_lib)
+    trt = ensure_tensorrt()
     batches = _iter_batches(data[args.input_array])
     try:
         logger = trt.Logger(trt.Logger.ERROR)
@@ -1269,7 +1302,7 @@ def _load_tolerances(path):
     tolerances = json.loads(json.dumps(DEFAULT_TOLERANCES))
     if path and Path(path).is_file():
         try:
-            with open(path, "r", encoding="utf-8") as handle:
+            with open(path, "r", encoding="utf-8-sig") as handle:
                 user = json.load(handle)
         except (OSError, json.JSONDecodeError) as exc:
             die("failed to load tolerance file %s: %s" % (path, exc))
@@ -1284,7 +1317,7 @@ def _load_key_map(path):
         return {}
     if not Path(path).is_file():
         die("key map file not found: %s" % path)
-    with open(path, "r", encoding="utf-8") as handle:
+    with open(path, "r", encoding="utf-8-sig") as handle:
         payload = json.load(handle)
     if not isinstance(payload, dict):
         die("key map file must contain a JSON object")
