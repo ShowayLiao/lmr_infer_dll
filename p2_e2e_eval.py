@@ -926,6 +926,23 @@ def cmd_dump_pt(args):
         transform = pre_processor.transform
 
     images = list_images(args.images_dir, args.n)
+    calibration_info = None
+    if args.calibration_json:
+        from anomalib.post_processing.calibration import BenchmarkCalibration, apply_calibration
+
+        calibration_path = Path(args.calibration_json)
+        if not calibration_path.is_file():
+            die("calibration json not found: %s" % calibration_path)
+        if model.post_processor is None:
+            die("model has no post-processor; cannot apply calibration")
+        calibration = BenchmarkCalibration.load(str(calibration_path))
+        apply_calibration(model.post_processor, calibration)
+        calibration_info = {
+            "path": str(calibration_path.resolve()),
+            "sha256": sha256_file(calibration_path),
+            "payload": calibration.to_dict(),
+        }
+        print("dump-pt: applied calibration %s" % calibration_path)
     thresholds = _extract_thresholds(model)
     records = []
     pre_list, raw_score, raw_map, score, anomaly_map, label, mask = [], [], [], [], [], [], []
@@ -1023,6 +1040,7 @@ def cmd_dump_pt(args):
         "model_class": type(model).__name__,
         "pt_transform": args.pt_transform,
         "mask_ratio": args.mask_ratio,
+        "calibration": calibration_info,
         "images": records,
         "thresholds": thresholds,
         "pred_label_present": bool(label_present),
@@ -1972,6 +1990,11 @@ def build_parser():
     )
     dump_pt.add_argument("--checkpoint", required=True, help="LiMR checkpoint (.ckpt) path")
     dump_pt.add_argument("--preprocess-json", required=True, help="benchmark_preprocess.json path")
+    dump_pt.add_argument(
+        "--calibration-json",
+        default=None,
+        help="benchmark_calibration.json to apply to the deployment post-processor (required for calibrated pred_label/pred_mask)",
+    )
     dump_pt.add_argument("--images-dir", required=True, help="directory with test images")
     dump_pt.add_argument("--out", required=True, help="output npz path")
     dump_pt.add_argument("--n", type=int, default=16, help="number of images (0 = all)")
