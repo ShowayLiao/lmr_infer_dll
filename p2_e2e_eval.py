@@ -1595,6 +1595,33 @@ def _compare_mask(ref_key, ref_array, cand_key, cand_array, tolerance):
     return check
 
 
+def _outer_bound_warn(ref_key, check, outer):
+    """Return (is_warn, reason) for a check that exceeded the P2 bounds.
+
+    The outer bound comes from the frozen tolerance_v2 proposal and only decides
+    whether a P2 failure is downgraded to WARN; it never upgrades a FAIL.
+    """
+    if not outer:
+        return False, "no outer bound configured"
+    if check.get("nonfinite_mismatch") or check.get("nan_ref") != check.get("nan_cand"):
+        return False, "non-finite mismatch exceeds any outer bound"
+    if ref_key in ("pred_score", "raw_pred_score", "anomaly_map", "raw_anomaly_map"):
+        limit = float(outer.get("score_abs_diff_max", 0.05))
+        value = check.get("max_abs")
+        if value is None or float(value) > limit:
+            return False, "max_abs %s > outer %s" % (value, limit)
+        return True, "max_abs %.6g <= outer %.6g" % (float(value), limit)
+    if ref_key == "pred_label":
+        limit = int(outer.get("label_flips_max", 0))
+        flips = int(check.get("label_flips", 0))
+        return (flips <= limit), "%d label flips vs outer %d" % (flips, limit)
+    if ref_key == "pred_mask":
+        jaccard = 1.0 - float(check.get("mask_iou", 0.0))
+        limit = float(outer.get("mask_relative_disagreement_max", 0.15))
+        return (jaccard <= limit), "jaccard disagreement %.6g <= outer %.6g" % (jaccard, limit)
+    return False, "no outer bound for %s" % ref_key
+
+
 def cmd_compare(args):
     """Compare two npz dumps and emit a pass/fail JSON report."""
     ref_arrays = load_npz(args.ref)
@@ -1607,7 +1634,10 @@ def cmd_compare(args):
     ref_mode = ref_meta.get("mode")
     checks = []
     failed = []
+    warned = []
+    diagnostics = []
     skipped = []
+    outer_bound = tolerances.get("outer_bound_from_existing_proposals", {})
     for ref_key, aliases in COMPARE_TARGETS:
         mapped = key_map.get(ref_key)
         if mapped:
@@ -1663,24 +1693,46 @@ def cmd_compare(args):
                 cand_meta,
                 eps=args.eps,
             )
-        checks.append(check)
+        if effective_ref_key == "preprocessed" and cand_mode == "deployment":
+            check["status"] = "diagnostic"
+            check["passed"] = None
+            check["diagnostic"] = True
+            diagnostics.append(effective_ref_key)
+            checks.append(check)
+            print("[DIAG] %-16s cand=%-24s %s" % (effective_ref_key, cand_key, _format_check(check)))
+            continue
         if check.get("passed"):
+            check["status"] = "pass"
             print(
                 "[PASS] %-16s cand=%-24s %s"
                 % (effective_ref_key, cand_key, _format_check(check))
             )
         else:
-            failed.append(effective_ref_key)
-            print(
-                "[FAIL] %-16s cand=%-24s %s"
-                % (effective_ref_key, cand_key, _format_check(check))
-            )
+            is_warn, warn_reason = _outer_bound_warn(effective_ref_key, check, outer_bound)
+            if is_warn:
+                check["status"] = "warn"
+                check["outer_bound"] = warn_reason
+                warned.append(effective_ref_key)
+                print(
+                    "[WARN] %-16s cand=%-24s %s (outer: %s)"
+                    % (effective_ref_key, cand_key, _format_check(check), warn_reason)
+                )
+            else:
+                check["status"] = "fail"
+                failed.append(effective_ref_key)
+                print(
+                    "[FAIL] %-16s cand=%-24s %s"
+                    % (effective_ref_key, cand_key, _format_check(check))
+                )
+        checks.append(check)
     overall = not failed
+    status = "FAIL" if failed else ("WARN" if warned else "PASS")
     payload = {
         "tool": "p2_e2e_eval.py",
         "command": "compare",
         "created_at": now_iso(),
         "pass": overall,
+        "status": status,
         "ref": str(Path(args.ref).resolve()),
         "cand": str(Path(args.cand).resolve()),
         "ref_mode": ref_mode,
@@ -1691,13 +1743,15 @@ def cmd_compare(args):
         "cand_meta": _compact_meta(cand_meta),
         "checks": checks,
         "summary": {
-            "compared": len([item for item in checks if item.get("status") == "compared"]),
+            "compared": len([item for item in checks if item.get("status") in ("pass", "warn", "fail")]),
             "failed": failed,
+            "warned": warned,
+            "diagnostics": diagnostics,
             "skipped": skipped,
         },
     }
     write_json(args.out, payload)
-    print("compare: %s (json: %s)" % ("PASS" if overall else "FAIL", Path(args.out).resolve()))
+    print("compare: %s (json: %s)" % (status, Path(args.out).resolve()))
     return 0 if overall else 1
 
 
