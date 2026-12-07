@@ -44,11 +44,13 @@ __global__ void layoutConvertNormKernel(uint8_t* src, float* dst, int w, int h, 
     }
 }
 
-void launchLayoutConvertNorm(uint8_t* src, float* dst, int w, int h, cudaStream_t stream, bool skip_normalization) {
+cudaError_t launchLayoutConvertNorm(uint8_t* src, float* dst, int w, int h, cudaStream_t stream, bool skip_normalization) {
     dim3 block(16, 16);
     dim3 grid((w + block.x - 1) / block.x, (h + block.y - 1) / block.y);
 
     layoutConvertNormKernel<<<grid, block, 0, stream>>>(src, dst, w, h, skip_normalization);
+    // P4 (2026-12-07): report the launch error instead of silently continuing.
+    return cudaGetLastError();
 }
 
 // ---------------------------------------------------------------------------
@@ -95,11 +97,13 @@ __global__ void placePaddedBGRKernel(const uint8_t* inner, int iw, int ih,
     }
 }
 
-void launchPlacePaddedBGR(const uint8_t* inner, int iw, int ih,
-                          uint8_t* dst, int w, int h, int ox, int oy, cudaStream_t stream) {
+cudaError_t launchPlacePaddedBGR(const uint8_t* inner, int iw, int ih,
+                                 uint8_t* dst, int w, int h, int ox, int oy, cudaStream_t stream) {
     dim3 block(16, 16);
     dim3 grid((w + block.x - 1) / block.x, (h + block.y - 1) / block.y);
     placePaddedBGRKernel<<<grid, block, 0, stream>>>(inner, iw, ih, dst, w, h, ox, oy);
+    // P4 (2026-12-07): report the launch error instead of silently continuing.
+    return cudaGetLastError();
 }
 
 // ---------------------------------------------------------------------------
@@ -188,10 +192,12 @@ __global__ void resizeBilinearRGB01Kernel(const uint8_t* __restrict__ src, int s
     }
 }
 
-void launchResizeBilinearRGB01(const uint8_t* src, int src_w, int src_h,
-                               float* dst, int dst_w, int dst_h,
-                               cudaStream_t stream, bool skip_normalization) {
+cudaError_t launchResizeBilinearRGB01(const uint8_t* src, int src_w, int src_h,
+                                      float* dst, int dst_w, int dst_h,
+                                      cudaStream_t stream, bool skip_normalization) {
     dim3 block(16, 16);
     dim3 grid((dst_w + block.x - 1) / block.x, (dst_h + block.y - 1) / block.y);
     resizeBilinearRGB01Kernel<<<grid, block, 0, stream>>>(src, src_w, src_h, dst, dst_w, dst_h, skip_normalization);
+    // P4 (2026-12-07): report the launch error instead of silently continuing.
+    return cudaGetLastError();
 }

@@ -55,6 +55,33 @@ LMR_API int lmr_preprocess_debug(LmrContext* ctx,
                                  const uint8_t* bgr, int high_w, int high_h,
                                  float* out_chw);
 
+/* P4 (2026-12-07): process-wide last-error slot for the C ABI.
+ *
+ * The existing entry points keep their signatures and return NULL / non-zero on
+ * failure; these accessors expose the concrete reason (invalid argument, engine
+ * shape mismatch, CUDA failure, ...) without changing that interface. The slot
+ * records the most recent lmr_create()/lmr_infer()/lmr_preprocess_debug()
+ * failure (a successful lmr_create() clears it) and is intentionally simple:
+ * one process-wide value, so concurrent callers must not rely on it. It is
+ * diagnostic only and every error is also printed to stderr with its code. */
+#define LMR_MAX_INPUT_DIMENSION 16384
+
+enum LmrErrorCode {
+    LMR_ERR_NONE = 0,
+    LMR_ERR_INVALID_ARG = 1,       /* bad pointer / non-positive or too large dimension */
+    LMR_ERR_ENGINE_MISMATCH = 2,   /* caller dimensions disagree with the engine shapes */
+    LMR_ERR_CUDA_INIT = 3,         /* CUDA runtime / kernel launch / copy failure */
+    LMR_ERR_ENGINE_LOAD = 4,       /* engine file could not be loaded or deserialized */
+    LMR_ERR_TENSOR_CONTRACT = 5,   /* required output tensor missing / wrong dtype / wrong dims */
+    LMR_ERR_OUT_OF_MEMORY = 6,     /* host or device allocation failed */
+    LMR_ERR_INTERNAL = 7           /* unexpected exception; should not happen */
+};
+
+/* Reason for the most recent failure (LMR_ERR_NONE when the last call succeeded). */
+LMR_API int lmr_last_error(void);
+/* Human-readable message for lmr_last_error(); never NULL, "" when no error. */
+LMR_API const char* lmr_last_error_message(void);
+
 /* Destroy the context and release all GPU resources. */
 LMR_API void lmr_destroy(LmrContext* ctx);
 

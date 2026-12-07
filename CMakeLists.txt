@@ -170,3 +170,17 @@ add_executable(test_engine_contract
     src/engine/trt_engine.cpp
 )
 target_link_libraries(test_engine_contract nvinfer_11 nvonnxparser_11 cudart)
+
+# ---------------------------------------------------------------------------
+# P4 (2026-12-07) deployment-guard self test.
+#
+# Pure addition: validates the lmr_create() argument / engine-contract guards,
+# the LMR_NPP_RESIZE / LMR_PREPROCESS_BACKEND grammar and the checked CUDA
+# launch path through the real DLL exports. The lmr_infer target above is
+# untouched.
+# ---------------------------------------------------------------------------
+add_executable(test_deploy_guard test/test_deploy_guard.cpp)
+target_link_libraries(test_deploy_guard lmr_infer)
+add_custom_command(TARGET test_deploy_guard POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "$<TARGET_FILE:lmr_infer>" "$<TARGET_FILE_DIR:test_deploy_guard>")
