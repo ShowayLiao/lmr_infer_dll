@@ -39,7 +39,12 @@ import traceback
 
 import tensorrt as trt
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+
+# P4 (2026-12-07): provenance sidecar contract version. Must match
+# trt::kDeliveryContractVersion in include/engine/TrtEngine.h; the engine cache
+# identity also encodes it (".cv<contract_version>").
+CONTRACT_VERSION = 2
 
 _DTYPE_NAMES = {
     "FLOAT": "float32",
@@ -460,12 +465,22 @@ def build(args) -> int:
         if io["input"] is None:
             raise RuntimeError("engine I/O 中没有输入张量")
 
-        # 8) 元数据
-        meta_path = os.path.abspath(args.meta) if args.meta else os.path.splitext(out_path)[0] + ".meta.json"
+        # 9) provenance sidecar：命名严格按引擎文件基名去 .engine +
+        # .meta.json（x.engine -> x.meta.json），与 TrtEngine::load 的
+        # primary 查找命名一致；旧命名（x.engine.meta.json）兼容且运行时报 WARNING。
+        if args.meta:
+            meta_path = os.path.abspath(args.meta)
+        else:
+            meta_base, meta_ext = os.path.splitext(out_path)
+            if meta_ext.lower() == ".engine":
+                meta_path = meta_base + ".meta.json"
+            else:
+                meta_path = out_path + ".meta.json"
         os.makedirs(os.path.dirname(meta_path) or ".", exist_ok=True)
         gpu = gpu_info()
         meta = {
             "schema_version": SCHEMA_VERSION,
+            "contract_version": CONTRACT_VERSION,
             "created_at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
             "command_line": " ".join([sys.executable] + sys.argv),
             "script": os.path.abspath(__file__),

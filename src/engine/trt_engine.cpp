@@ -1,12 +1,24 @@
 #include "engine/TrtEngine.h"
 #include <NvOnnxParser.h>
+#include <algorithm>
 #include <array>
+#include <cctype>
 #include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <cstdlib>
 #include <iomanip>
+#include <iterator>
 #include <limits>
 #include <numeric>
 #include <sstream>
 #include <stdexcept>
+
+#ifdef _WIN32
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 
 namespace trt {
 
@@ -131,7 +143,389 @@ void logEngineRuntimeFacts(const nvinfer1::ICudaEngine& engine, const std::strin
     }
 }
 
+// ---------------------------------------------------------------------------
+// P4 (2026-12-07) provenance sidecar support.
+//
+// The converter writes <model>.meta.json next to the engine it produced. A
+// delivery artifact is only trusted after its sidecar proves the file SHA256,
+// contract version, precision/TF32 policy and IO contract. A missing sidecar is
+// tolerated as a legacy artifact (WARNING) unless LMR_STRICT_SIDECAR=1 is set.
+//
+// A minimal JSON reader is embedded on purpose: it keeps the DLL free of a
+// third-party JSON dependency and only accepts the meta format the converter
+// emits (objects/arrays/strings/numbers/bools/null).
+// ---------------------------------------------------------------------------
+struct JsonValue {
+    enum class Type { Null, Bool, Number, String, Array, Object };
+
+    Type type = Type::Null;
+    bool boolean = false;
+    double number = 0.0;
+    std::string text;
+    std::vector<JsonValue> items;
+    std::map<std::string, JsonValue> fields;
+
+    const JsonValue* find(const std::string& key) const {
+        if (type != Type::Object) return nullptr;
+        const auto it = fields.find(key);
+        return it == fields.end() ? nullptr : &it->second;
+    }
+
+    bool stringField(const std::string& key, std::string& out) const {
+        const JsonValue* value = find(key);
+        if (!value || value->type != Type::String) return false;
+        out = value->text;
+        return true;
+    }
+};
+
+class JsonParser {
+public:
+    explicit JsonParser(const std::string& text) : text_(text) {}
+
+    JsonValue parse() {
+        JsonValue value = parseValue();
+        skipWhitespace();
+        if (pos_ != text_.size()) {
+            throwError("unexpected trailing characters");
+        }
+        return value;
+    }
+
+private:
+    [[noreturn]] void throwError(const std::string& what) const {
+        throw std::runtime_error("JSON parse error at offset " + std::to_string(pos_) + ": " + what);
+    }
+
+    void skipWhitespace() {
+        while (pos_ < text_.size()) {
+            const char c = text_[pos_];
+            if (c == ' ' || c == '\t' || c == '\n' || c == '\r') {
+                ++pos_;
+            } else {
+                break;
+            }
+        }
+    }
+
+    char peek() const {
+        if (pos_ >= text_.size()) throwError("unexpected end of input");
+        return text_[pos_];
+    }
+
+    char take() {
+        const char c = peek();
+        ++pos_;
+        return c;
+    }
+
+    void expect(char expected) {
+        const char actual = take();
+        if (actual != expected) {
+            throwError(std::string("expected '") + expected + "', got '" + actual + "'");
+        }
+    }
+
+    static int hexValue(char c) {
+        if (c >= '0' && c <= '9') return c - '0';
+        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+        if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+        return -1;
+    }
+
+    JsonValue parseValue() {
+        skipWhitespace();
+        const char c = peek();
+        if (c == '{') return parseObject();
+        if (c == '[') return parseArray();
+        if (c == '"') {
+            JsonValue value;
+            value.type = JsonValue::Type::String;
+            value.text = parseString();
+            return value;
+        }
+        if (text_.compare(pos_, 4, "true") == 0) {
+            pos_ += 4;
+            JsonValue value;
+            value.type = JsonValue::Type::Bool;
+            value.boolean = true;
+            return value;
+        }
+        if (text_.compare(pos_, 5, "false") == 0) {
+            pos_ += 5;
+            JsonValue value;
+            value.type = JsonValue::Type::Bool;
+            value.boolean = false;
+            return value;
+        }
+        if (text_.compare(pos_, 4, "null") == 0) {
+            pos_ += 4;
+            return JsonValue{};
+        }
+        return parseNumber();
+    }
+
+    std::string parseString() {
+        expect('"');
+        std::string out;
+        while (true) {
+            const char c = take();
+            if (c == '"') return out;
+            if (c != '\\') {
+                out.push_back(c);
+                continue;
+            }
+            const char escaped = take();
+            switch (escaped) {
+                case '"': out.push_back('"'); break;
+                case '\\': out.push_back('\\'); break;
+                case '/': out.push_back('/'); break;
+                case 'b': out.push_back('\b'); break;
+                case 'f': out.push_back('\f'); break;
+                case 'n': out.push_back('\n'); break;
+                case 'r': out.push_back('\r'); break;
+                case 't': out.push_back('\t'); break;
+                case 'u': {
+                    // The converter meta is ASCII only; keep the record parseable
+                    // for non-ASCII payloads without decoding code points.
+                    for (int i = 0; i < 4; ++i) {
+                        if (hexValue(take()) < 0) throwError("invalid \\u escape");
+                    }
+                    out.push_back('?');
+                    break;
+                }
+                default: throwError("invalid string escape");
+            }
+        }
+    }
+
+    JsonValue parseNumber() {
+        const size_t start = pos_;
+        if (peek() == '-') ++pos_;
+        bool digits = false;
+        while (pos_ < text_.size() && std::isdigit(static_cast<unsigned char>(text_[pos_]))) {
+            ++pos_;
+            digits = true;
+        }
+        if (pos_ < text_.size() && text_[pos_] == '.') {
+            ++pos_;
+            while (pos_ < text_.size() && std::isdigit(static_cast<unsigned char>(text_[pos_]))) ++pos_;
+        }
+        if (pos_ < text_.size() && (text_[pos_] == 'e' || text_[pos_] == 'E')) {
+            ++pos_;
+            if (pos_ < text_.size() && (text_[pos_] == '+' || text_[pos_] == '-')) ++pos_;
+            while (pos_ < text_.size() && std::isdigit(static_cast<unsigned char>(text_[pos_]))) ++pos_;
+        }
+        if (!digits) throwError("expected a JSON value");
+        JsonValue value;
+        value.type = JsonValue::Type::Number;
+        value.number = std::strtod(text_.substr(start, pos_ - start).c_str(), nullptr);
+        return value;
+    }
+
+    JsonValue parseObject() {
+        JsonValue value;
+        value.type = JsonValue::Type::Object;
+        expect('{');
+        skipWhitespace();
+        if (peek() == '}') {
+            ++pos_;
+            return value;
+        }
+        while (true) {
+            skipWhitespace();
+            std::string key = parseString();
+            skipWhitespace();
+            expect(':');
+            value.fields.emplace(std::move(key), parseValue());
+            skipWhitespace();
+            const char c = take();
+            if (c == '}') return value;
+            if (c != ',') throwError("expected ',' or '}'");
+        }
+    }
+
+    JsonValue parseArray() {
+        JsonValue value;
+        value.type = JsonValue::Type::Array;
+        expect('[');
+        skipWhitespace();
+        if (peek() == ']') {
+            ++pos_;
+            return value;
+        }
+        while (true) {
+            value.items.push_back(parseValue());
+            skipWhitespace();
+            const char c = take();
+            if (c == ']') return value;
+            if (c != ',') throwError("expected ',' or ']'");
+        }
+    }
+
+    const std::string& text_;
+    size_t pos_ = 0;
+};
+
+std::string readTextFile(const std::filesystem::path& path) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input) {
+        throw std::runtime_error("Failed to open provenance sidecar: " + path.string());
+    }
+    std::ostringstream buffer;
+    buffer << input.rdbuf();
+    if (input.bad()) {
+        throw std::runtime_error("Failed to read provenance sidecar: " + path.string());
+    }
+    return buffer.str();
+}
+
+bool parseJsonFile(const std::filesystem::path& path, JsonValue& value, std::string& error) {
+    try {
+        value = JsonParser(readTextFile(path)).parse();
+        return true;
+    } catch (const std::exception& e) {
+        error = "Failed to parse provenance sidecar '" + path.string() + "': " + e.what();
+        return false;
+    }
+}
+
+bool jsonInteger(const JsonValue* value, long long& out) {
+    if (!value || value->type != JsonValue::Type::Number) return false;
+    const double rounded = std::floor(value->number + 0.5);
+    if (std::fabs(value->number - rounded) > 1e-6) return false;
+    out = static_cast<long long>(rounded);
+    return true;
+}
+
+bool jsonShape(const JsonValue* value, std::vector<int64_t>& shape) {
+    if (!value || value->type != JsonValue::Type::Array) return false;
+    shape.clear();
+    for (const JsonValue& item : value->items) {
+        if (item.type != JsonValue::Type::Number) return false;
+        shape.push_back(static_cast<int64_t>(std::llround(item.number)));
+    }
+    return !shape.empty();
+}
+
+std::string normalizeDtypeTag(const std::string& raw) {
+    std::string lower = raw;
+    std::transform(lower.begin(), lower.end(), lower.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    if (lower == "float32" || lower == "fp32" || lower == "float" || lower == "f32") return "fp32";
+    if (lower == "float16" || lower == "fp16" || lower == "half" || lower == "f16") return "fp16";
+    if (lower == "bool" || lower == "boolean" || lower == "b1") return "bool";
+    if (lower == "int8" || lower == "i8") return "int8";
+    return lower;
+}
+
+bool envFlagEnabled(const char* name) {
+    const char* raw = std::getenv(name);
+    if (!raw || !*raw) return false;
+    std::string value(raw);
+    std::transform(value.begin(), value.end(), value.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return value == "1" || value == "true" || value == "on" || value == "yes";
+}
+
+bool dimsMatchShape(const nvinfer1::Dims& dims, const std::vector<int64_t>& shape,
+                    std::string& detail) {
+    if (static_cast<int>(shape.size()) != dims.nbDims) {
+        detail = "rank mismatch (sidecar " + std::to_string(shape.size()) + " vs engine " +
+                 std::to_string(dims.nbDims) + ")";
+        return false;
+    }
+    for (int i = 0; i < dims.nbDims; ++i) {
+        // Sidecar -1 entries describe dynamic axes and match any engine extent.
+        if (shape[static_cast<size_t>(i)] >= 0 && shape[static_cast<size_t>(i)] != dims.d[i]) {
+            detail = "axis " + std::to_string(i) + " mismatch (sidecar " +
+                     std::to_string(shape[static_cast<size_t>(i)]) + " vs engine " +
+                     std::to_string(dims.d[i]) + ")";
+            return false;
+        }
+    }
+    return true;
+}
+
+std::vector<std::filesystem::path> onnxSidecarCandidates(const std::filesystem::path& onnxPath) {
+    std::vector<std::filesystem::path> candidates;
+    const std::filesystem::path dir = onnxPath.parent_path();
+    candidates.push_back(std::filesystem::path(onnxPath.string() + ".meta.json"));  // x.onnx.meta.json
+    const std::string stem = onnxPath.stem().string();
+    if (!stem.empty()) {
+        candidates.push_back(dir / (stem + ".meta.json"));  // converter-style stem sidecar
+        candidates.push_back(dir / (stem + "_benchmark_onnx_export.json"));
+    }
+    candidates.push_back(dir / "benchmark_onnx_export.json");
+    if (dir.has_parent_path()) {
+        candidates.push_back(dir.parent_path() / "benchmark_onnx_export.json");
+    }
+    return candidates;
+}
+
+#ifdef _WIN32
+std::string sha256HexOfFileImpl(const std::filesystem::path& path) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input) {
+        throw std::runtime_error("Failed to open model for SHA256 verification: " + path.string());
+    }
+    std::vector<unsigned char> data((std::istreambuf_iterator<char>(input)),
+                                    std::istreambuf_iterator<char>());
+    if (input.bad()) {
+        throw std::runtime_error("Failed to read model for SHA256 verification: " + path.string());
+    }
+
+    using BcryptOpenAlgorithmProviderFn = LONG(WINAPI*)(void**, const wchar_t*, const wchar_t*,
+                                                        unsigned long);
+    using BcryptHashFn = LONG(WINAPI*)(void*, unsigned char*, unsigned long, unsigned char*,
+                                       unsigned long, unsigned char*, unsigned long);
+    using BcryptCloseAlgorithmProviderFn = LONG(WINAPI*)(void*);
+
+    HMODULE module = LoadLibraryW(L"bcrypt.dll");
+    if (!module) {
+        throw std::runtime_error("Failed to load bcrypt.dll for SHA256 verification");
+    }
+    const auto openAlgorithm = reinterpret_cast<BcryptOpenAlgorithmProviderFn>(
+        GetProcAddress(module, "BCryptOpenAlgorithmProvider"));
+    const auto hashFn = reinterpret_cast<BcryptHashFn>(GetProcAddress(module, "BCryptHash"));
+    const auto closeAlgorithm = reinterpret_cast<BcryptCloseAlgorithmProviderFn>(
+        GetProcAddress(module, "BCryptCloseAlgorithmProvider"));
+    if (!openAlgorithm || !hashFn || !closeAlgorithm) {
+        FreeLibrary(module);
+        throw std::runtime_error("bcrypt.dll does not expose the required SHA256 entry points");
+    }
+
+    void* algorithm = nullptr;
+    if (openAlgorithm(&algorithm, L"SHA256", nullptr, 0) < 0) {
+        FreeLibrary(module);
+        throw std::runtime_error("Failed to open the SHA256 algorithm");
+    }
+    unsigned char digest[32] = {};
+    const LONG status = hashFn(algorithm, nullptr, 0, data.data(),
+                               static_cast<unsigned long>(data.size()), digest, 32);
+    closeAlgorithm(algorithm);
+    FreeLibrary(module);
+    if (status < 0) {
+        throw std::runtime_error("Failed to compute SHA256 for: " + path.string());
+    }
+    std::ostringstream hex;
+    for (unsigned char byte : digest) {
+        hex << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(byte);
+    }
+    return hex.str();
+}
+#endif
+
 } // namespace
+
+std::string TrtEngine::sha256FileHex(const std::string& path) {
+#ifdef _WIN32
+    return sha256HexOfFileImpl(path);
+#else
+    (void)path;
+    throw std::runtime_error("SHA256 sidecar verification is only implemented on Windows");
+#endif
+}
 
 TrtEngine::TrtEngine()
     : runtime_(nullptr),
@@ -169,15 +563,31 @@ TrtEngine::~TrtEngine() {
 }
 
 bool TrtEngine::load(const std::string& modelPath, Precision precision,
-                     int dynamic_input_height, int dynamic_input_width) {
+                     int dynamic_input_height, int dynamic_input_width, bool tf32_off) {
     last_error_.clear();
     contract_ = EngineContract{};
+    sidecar_ = SidecarProvenance{};
     try {
         if (dynamic_input_height <= 0 || dynamic_input_width <= 0) {
             throw std::invalid_argument("TensorRT profile dimensions must be positive");
         }
         const std::filesystem::path path(modelPath);
         const std::string extension = path.extension().string();
+
+        // P4: provenance sidecar check happens before a delivery artifact is
+        // deserialized/trusted. See docs/model_delivery_contract.md (v1.1).
+        SidecarRequest sidecar_request;
+        sidecar_request.requested_precision = precision;
+        sidecar_request.tf32_off = tf32_off;
+        sidecar_request.height = dynamic_input_height;
+        sidecar_request.width = dynamic_input_width;
+        SidecarProvenance sidecar;
+        std::string sidecar_error;
+        if (!validateSourceSidecar(modelPath, sidecar_request, sidecar, sidecar_error)) {
+            last_error_ = sidecar_error;
+            std::cerr << "[ERROR] " << sidecar_error << std::endl;
+            return false;
+        }
 
         if (extension == ".engine") {
             // P3.4b: a prebuilt engine is a delivery artifact. Validate its I/O
@@ -211,6 +621,11 @@ bool TrtEngine::load(const std::string& modelPath, Precision precision,
                 clearLoadedEngine();
                 return false;
             }
+            if (!validateSidecarIo(sidecar)) {
+                clearLoadedEngine();
+                return false;
+            }
+            sidecar_ = sidecar;
             return true;
         }
 
@@ -219,7 +634,12 @@ bool TrtEngine::load(const std::string& modelPath, Precision precision,
             key.requested_precision = precision;
             key.profile_height = dynamic_input_height;
             key.profile_width = dynamic_input_width;
-            key.tf32_disabled = true;  // rebuilds never re-enable TF32 (see docs/model_delivery_contract.md)
+            // Deployment rebuilds never re-enable TF32; the legacy default stays
+            // true. The provenance contract version is part of the identity so a
+            // sidecar/cache mismatch can never be silently reused.
+            key.tf32_disabled = tf32_off;
+            key.contract_version = sidecar.found ? sidecar.contract_version
+                                                 : kDeliveryContractVersion;
             const std::filesystem::path enginePath = getEngineCachePath(path, key);
             const bool cacheExists = std::filesystem::exists(enginePath);
 
@@ -238,7 +658,9 @@ bool TrtEngine::load(const std::string& modelPath, Precision precision,
                     if (loadFromPlan(enginePath.string())) {
                         const bool shapeOk = !isInputSpatialDynamic() ||
                             setInputShape(dynamic_input_height, dynamic_input_width);
-                        if (shapeOk && validateLoadedContract(precision)) {
+                        if (shapeOk && validateLoadedContract(precision) &&
+                            validateSidecarIo(sidecar)) {
+                            sidecar_ = sidecar;
                             return true;
                         }
                     }
@@ -669,6 +1091,7 @@ std::filesystem::path TrtEngine::getEngineCachePath(const std::filesystem::path&
     //   * requested precision (the builder flag request; TensorRT >= 11 derives
     //     the actual precision from the ONNX tensor dtypes regardless),
     //   * TF32 policy,
+    //   * provenance sidecar contract version (P4),
     //   * cache schema version (bumped when this naming or its meaning changes).
     // A cache can therefore never be silently reused under a different identity.
     const std::string filename = onnxPath.stem().string() + "." +
@@ -676,8 +1099,383 @@ std::filesystem::path TrtEngine::getEngineCachePath(const std::filesystem::path&
         ".onnx-" + fileIdentityToken(onnxPath) +
         (key.tf32_disabled ? ".tf32off" : ".tf32on") +
         ".req" + precisionTag(key.requested_precision) +
+        ".cv" + std::to_string(key.contract_version) +
         ".s" + std::to_string(key.schema_version) + ".engine";
     return onnxPath.parent_path() / filename;
+}
+
+// P4: sidecar resolution for engines. Primary naming removes the ".engine"
+// extension and appends ".meta.json" (x.engine -> x.meta.json), matching the
+// converter default; the legacy full-path naming (x.engine.meta.json) is kept as
+// a fallback and reported as a WARNING when it is the only one found.
+std::vector<std::filesystem::path> TrtEngine::getEngineSidecarCandidates(
+    const std::filesystem::path& enginePath) {
+    std::vector<std::filesystem::path> candidates;
+    const std::filesystem::path parent = enginePath.parent_path();
+    const std::string stem = enginePath.stem().string();
+    if (!stem.empty()) {
+        candidates.push_back(parent / (stem + ".meta.json"));
+    }
+    candidates.push_back(std::filesystem::path(enginePath.string() + ".meta.json"));
+    return candidates;
+}
+
+std::filesystem::path TrtEngine::getEngineSidecarPath(const std::filesystem::path& enginePath) {
+    for (const auto& candidate : getEngineSidecarCandidates(enginePath)) {
+        std::error_code ec;
+        if (std::filesystem::exists(candidate, ec)) {
+            return candidate;
+        }
+    }
+    return {};
+}
+
+bool TrtEngine::validateSourceSidecar(const std::string& sourcePath,
+                                      const SidecarRequest& request,
+                                      SidecarProvenance& provenance,
+                                      std::string& error) {
+    provenance = SidecarProvenance{};
+    error.clear();
+
+    const std::filesystem::path source(sourcePath);
+    const std::string extension = source.extension().string();
+    const bool strict = envFlagEnabled("LMR_STRICT_SIDECAR");
+
+    if (extension == ".engine") {
+        const std::filesystem::path sidecar = getEngineSidecarPath(source);
+        if (sidecar.empty()) {
+            if (strict) {
+                error = "Missing provenance sidecar for engine '" + sourcePath +
+                        "' (LMR_STRICT_SIDECAR=1 requires <model>.meta.json)";
+                return false;
+            }
+            std::cout << "[WARN] No provenance sidecar for engine '" << sourcePath
+                      << "'; loading as legacy artifact (engine SHA256 not verified)" << std::endl;
+            return true;
+        }
+        provenance.found = true;
+        provenance.path = sidecar.string();
+        const std::vector<std::filesystem::path> candidates = getEngineSidecarCandidates(source);
+        if (!candidates.empty() && sidecar != candidates.front()) {
+            std::cout << "[WARN] Legacy sidecar naming detected: '" << sidecar.string()
+                      << "'; expected '" << candidates.front().string()
+                      << "' (x.engine -> x.meta.json)" << std::endl;
+        }
+
+        JsonValue meta;
+        if (!parseJsonFile(sidecar, meta, error)) {
+            return false;
+        }
+        if (meta.type != JsonValue::Type::Object) {
+            error = "Sidecar '" + sidecar.string() + "' is not a JSON object";
+            return false;
+        }
+
+        // 1) Contract version. Legacy schema_version=1 sidecars predate the field
+        // and are treated as contract v1 with a WARNING (unless strict mode).
+        const JsonValue* contractValue = meta.find("contract_version");
+        if (contractValue) {
+            long long contractVersion = 0;
+            if (!jsonInteger(contractValue, contractVersion) ||
+                contractVersion != kDeliveryContractVersion) {
+                error = "Sidecar '" + sidecar.string() + "' contract_version does not match the "
+                        "runtime contract version " + std::to_string(kDeliveryContractVersion);
+                return false;
+            }
+            provenance.contract_version = static_cast<int>(contractVersion);
+        } else {
+            long long schemaVersion = 0;
+            const JsonValue* schemaValue = meta.find("schema_version");
+            if (schemaValue && (!jsonInteger(schemaValue, schemaVersion) || schemaVersion > 1)) {
+                error = "Sidecar '" + sidecar.string() +
+                        "' has no contract_version and an unsupported schema_version";
+                return false;
+            }
+            if (strict) {
+                error = "Strict provenance mode requires contract_version in sidecar '" +
+                        sidecar.string() + "'";
+                return false;
+            }
+            provenance.contract_version = 1;
+            std::cout << "[WARN] Legacy sidecar '" << sidecar.string()
+                      << "' has no contract_version; treating as contract v1" << std::endl;
+        }
+
+        // 2) Precision / TF32 policy recorded at build time must match the request.
+        std::string precisionText;
+        if (!meta.stringField("precision", precisionText)) {
+            error = "Sidecar '" + sidecar.string() + "' has no precision field";
+            return false;
+        }
+        if (normalizeDtypeTag(precisionText) != precisionTag(request.requested_precision)) {
+            error = "Sidecar '" + sidecar.string() + "' records precision '" + precisionText +
+                    "', but the request is '" + precisionTag(request.requested_precision) + "'";
+            return false;
+        }
+        std::string tf32Text;
+        if (!meta.stringField("tf32", tf32Text)) {
+            error = "Sidecar '" + sidecar.string() + "' has no tf32 field";
+            return false;
+        }
+        std::string tf32Lower = tf32Text;
+        std::transform(tf32Lower.begin(), tf32Lower.end(), tf32Lower.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (tf32Lower != "on" && tf32Lower != "off") {
+            error = "Sidecar '" + sidecar.string() + "' has an invalid tf32 value '" + tf32Text + "'";
+            return false;
+        }
+        if ((tf32Lower == "off") != request.tf32_off) {
+            error = "Sidecar '" + sidecar.string() + "' records tf32=" + tf32Text +
+                    ", but the request expects tf32=" + (request.tf32_off ? "off" : "on");
+            return false;
+        }
+
+        // 3) Engine identity: declared size + recorded SHA256 vs actual bytes.
+        const JsonValue* engine = meta.find("engine");
+        if (!engine || engine->type != JsonValue::Type::Object) {
+            error = "Sidecar '" + sidecar.string() + "' has no engine object";
+            return false;
+        }
+        const JsonValue* bytesValue = engine->find("bytes");
+        if (bytesValue) {
+            long long recordedBytes = 0;
+            std::error_code sizeError;
+            const std::uintmax_t actualBytes = std::filesystem::file_size(source, sizeError);
+            if (sizeError || !jsonInteger(bytesValue, recordedBytes) ||
+                static_cast<std::uintmax_t>(recordedBytes) != actualBytes) {
+                error = "Sidecar '" + sidecar.string() +
+                        "' engine.bytes does not match the engine file size";
+                return false;
+            }
+        }
+        std::string recordedSha;
+        if (!engine->stringField("sha256", recordedSha) || recordedSha.empty()) {
+            error = "Sidecar '" + sidecar.string() + "' has no engine.sha256";
+            return false;
+        }
+        const std::string actualSha = sha256FileHex(sourcePath);
+        std::string recordedShaLower = recordedSha;
+        std::transform(recordedShaLower.begin(), recordedShaLower.end(), recordedShaLower.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (actualSha != recordedShaLower) {
+            error = "Engine SHA256 mismatch for '" + sourcePath + "': sidecar records " +
+                    recordedSha + ", actual " + actualSha;
+            return false;
+        }
+        provenance.model_sha256 = actualSha;
+
+        // 4) Declared IO records; cross-checked against the loaded engine later.
+        const JsonValue* input = meta.find("input");
+        if (!input || input->type != JsonValue::Type::Object) {
+            error = "Sidecar '" + sidecar.string() + "' has no input object";
+            return false;
+        }
+        if (!input->stringField("name", provenance.input_name) ||
+            !input->stringField("dtype", provenance.input_dtype) ||
+            !jsonShape(input->find("shape"), provenance.input_shape)) {
+            error = "Sidecar '" + sidecar.string() + "' has an incomplete input record";
+            return false;
+        }
+        const JsonValue* outputs = meta.find("outputs");
+        if (!outputs || outputs->type != JsonValue::Type::Array) {
+            error = "Sidecar '" + sidecar.string() + "' has no outputs array";
+            return false;
+        }
+        for (const JsonValue& entry : outputs->items) {
+            SidecarTensor tensor;
+            if (entry.type != JsonValue::Type::Object || !entry.stringField("name", tensor.name) ||
+                !entry.stringField("dtype", tensor.dtype) ||
+                !jsonShape(entry.find("shape"), tensor.shape)) {
+                error = "Sidecar '" + sidecar.string() + "' has an incomplete output record";
+                return false;
+            }
+            provenance.outputs.push_back(std::move(tensor));
+        }
+        return true;
+    }
+
+    if (extension == ".onnx") {
+        std::filesystem::path sidecar;
+        for (const auto& candidate : onnxSidecarCandidates(source)) {
+            std::error_code ec;
+            if (std::filesystem::exists(candidate, ec)) {
+                sidecar = candidate;
+                break;
+            }
+        }
+        if (sidecar.empty()) {
+            if (strict) {
+                error = "Missing provenance sidecar for ONNX '" + sourcePath +
+                        "' (LMR_STRICT_SIDECAR=1 requires <model>.meta.json or "
+                        "benchmark_onnx_export.json)";
+                return false;
+            }
+            std::cout << "[WARN] No ONNX provenance sidecar for '" << sourcePath
+                      << "'; continuing without source SHA256 verification" << std::endl;
+            return true;
+        }
+        provenance.found = true;
+        provenance.path = sidecar.string();
+
+        JsonValue meta;
+        if (!parseJsonFile(sidecar, meta, error)) {
+            return false;
+        }
+        if (meta.type != JsonValue::Type::Object) {
+            error = "ONNX sidecar '" + sidecar.string() + "' is not a JSON object";
+            return false;
+        }
+
+        // Recorded hash: converter-style onnx.sha256, flat onnx_sha256 or sha256.
+        std::string recordedSha;
+        const JsonValue* onnxObject = meta.find("onnx");
+        if (onnxObject && onnxObject->type == JsonValue::Type::Object) {
+            onnxObject->stringField("sha256", recordedSha);
+        }
+        if (recordedSha.empty()) meta.stringField("onnx_sha256", recordedSha);
+        if (recordedSha.empty()) meta.stringField("sha256", recordedSha);
+        long long recordedBytes = 0;
+        bool hasRecordedBytes = false;
+        if (onnxObject && onnxObject->type == JsonValue::Type::Object) {
+            hasRecordedBytes = jsonInteger(onnxObject->find("bytes"), recordedBytes);
+        }
+        if (!hasRecordedBytes) {
+            hasRecordedBytes = jsonInteger(meta.find("onnx_bytes"), recordedBytes);
+        }
+
+        if (recordedSha.empty()) {
+            std::cout << "[WARN] ONNX provenance sidecar '" << sidecar.string()
+                      << "' has no sha256 record; only shape/IO will be cross-checked" << std::endl;
+        } else {
+            std::error_code sizeError;
+            const std::uintmax_t actualBytes = std::filesystem::file_size(source, sizeError);
+            if (!sizeError && hasRecordedBytes &&
+                static_cast<std::uintmax_t>(recordedBytes) != actualBytes) {
+                error = "ONNX sidecar '" + sidecar.string() + "' onnx bytes do not match '" +
+                        sourcePath + "'";
+                return false;
+            }
+            const std::string actualSha = sha256FileHex(sourcePath);
+            std::string recordedShaLower = recordedSha;
+            std::transform(recordedShaLower.begin(), recordedShaLower.end(), recordedShaLower.begin(),
+                           [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            if (actualSha != recordedShaLower) {
+                error = "ONNX SHA256 mismatch for '" + sourcePath + "': sidecar records " +
+                        recordedSha + ", actual " + actualSha;
+                return false;
+            }
+            provenance.model_sha256 = actualSha;
+        }
+
+        // Recorded input shape: io.inputs[0].shape, network_input_shape or image_size.
+        std::vector<int64_t> recordedShape;
+        const JsonValue* io = meta.find("io");
+        if (io && io->type == JsonValue::Type::Object) {
+            const JsonValue* inputs = io->find("inputs");
+            if (inputs && inputs->type == JsonValue::Type::Array && !inputs->items.empty()) {
+                jsonShape(inputs->items.front().find("shape"), recordedShape);
+                std::string inputName;
+                if (inputs->items.front().stringField("name", inputName)) {
+                    provenance.input_name = inputName;
+                }
+                std::string dtypeText;
+                if (inputs->items.front().stringField("dtype", dtypeText) &&
+                    normalizeDtypeTag(dtypeText) != precisionTag(request.requested_precision)) {
+                    std::cout << "[WARN] ONNX sidecar records input dtype '" << dtypeText
+                              << "', request is '" << precisionTag(request.requested_precision)
+                              << "'; TensorRT >= 11 follows the ONNX dtypes" << std::endl;
+                }
+            }
+        }
+        if (recordedShape.empty()) {
+            jsonShape(meta.find("network_input_shape"), recordedShape);
+        }
+        if (!recordedShape.empty()) {
+            provenance.input_shape = recordedShape;
+        }
+        if (!recordedShape.empty() && request.height > 0 && request.width > 0 &&
+            recordedShape.size() == 4) {
+            if ((recordedShape[2] > 0 && recordedShape[2] != request.height) ||
+                (recordedShape[3] > 0 && recordedShape[3] != request.width)) {
+                error = "ONNX sidecar '" + sidecar.string() + "' records input shape [" +
+                        std::to_string(recordedShape[0]) + "," +
+                        std::to_string(recordedShape[1]) + "," +
+                        std::to_string(recordedShape[2]) + "," +
+                        std::to_string(recordedShape[3]) + "] but requested [" +
+                        std::to_string(request.height) + "," +
+                        std::to_string(request.width) + "]";
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // Other extensions are rejected later by load(); nothing to verify here.
+    return true;
+}
+
+bool TrtEngine::validateSidecarIo(const SidecarProvenance& provenance) {
+    if (!provenance.found) return true;
+
+    const Binding* input = getTensorInfo(input_name_);
+    if (!input) {
+        last_error_ = "Provenance sidecar IO check failed: engine input binding not available";
+        return false;
+    }
+    if (!provenance.input_name.empty() && provenance.input_name != input->name) {
+        last_error_ = "Provenance sidecar input name '" + provenance.input_name +
+                      "' does not match engine input '" + input->name + "'";
+        return false;
+    }
+    std::string detail;
+    if (!provenance.input_shape.empty() &&
+        !dimsMatchShape(input->dims, provenance.input_shape, detail)) {
+        last_error_ = "Provenance sidecar input shape does not match the engine: " + detail;
+        return false;
+    }
+    if (!provenance.input_dtype.empty() &&
+        normalizeDtypeTag(provenance.input_dtype) != dataTypeName(input->type)) {
+        last_error_ = "Provenance sidecar input dtype '" + provenance.input_dtype +
+                      "' does not match engine dtype '" + dataTypeName(input->type) + "'";
+        return false;
+    }
+
+    std::map<std::string, const Binding*> actualOutputs;
+    for (const auto& pair : bindings_) {
+        if (!pair.second.isInput) {
+            actualOutputs[pair.second.name] = &pair.second;
+        }
+    }
+    if (provenance.outputs.size() != actualOutputs.size()) {
+        last_error_ = "Provenance sidecar records " + std::to_string(provenance.outputs.size()) +
+                      " outputs but the engine exposes " + std::to_string(actualOutputs.size());
+        return false;
+    }
+    for (const SidecarTensor& expected : provenance.outputs) {
+        const auto it = actualOutputs.find(expected.name);
+        if (it == actualOutputs.end()) {
+            last_error_ = "Provenance sidecar output '" + expected.name +
+                          "' is missing from the engine";
+            return false;
+        }
+        const Binding& actual = *it->second;
+        if (!dimsMatchShape(actual.dims, expected.shape, detail)) {
+            last_error_ = "Provenance sidecar output '" + expected.name +
+                          "' shape does not match: " + detail;
+            return false;
+        }
+        if (normalizeDtypeTag(expected.dtype) != dataTypeName(actual.type)) {
+            last_error_ = "Provenance sidecar output '" + expected.name + "' dtype '" +
+                          expected.dtype + "' does not match engine dtype '" +
+                          dataTypeName(actual.type) + "'";
+            return false;
+        }
+    }
+    return true;
+}
+
+const SidecarProvenance& TrtEngine::lastSidecar() const {
+    return sidecar_;
 }
 
 bool TrtEngine::updateBindingBuffers() {

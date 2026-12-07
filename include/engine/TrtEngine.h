@@ -46,7 +46,17 @@ struct EngineContract {
 // Cache identity schema version. Bump when the meaning of any field encoded in
 // getEngineCachePath() changes; engines cached under an older schema are simply
 // not reused (they are derived artifacts, never model deliverables).
-inline constexpr int kEngineCacheSchemaVersion = 2;
+// P4 (2026-12-07): bumped to 3 because the derived identity now also encodes the
+// provenance sidecar contract version (kDeliveryContractVersion).
+inline constexpr int kEngineCacheSchemaVersion = 3;
+
+// P4 (2026-12-07) provenance sidecar contract version. The converter writes
+// <model>.meta.json next to the engine; load() verifies the sidecar (engine
+// SHA256, contract version, precision/TF32 policy, IO) before trusting a
+// delivery artifact. Legacy sidecars without contract_version are accepted as
+// contract v1 with a WARNING unless LMR_STRICT_SIDECAR=1 is set.
+// See docs/model_delivery_contract.md (v1.1).
+inline constexpr int kDeliveryContractVersion = 2;
 
 // Everything that must be distinguished before an ONNX-derived engine cache can
 // be trusted: the source ONNX content hash (encoded from the ONNX bytes), the
@@ -56,7 +66,39 @@ struct EngineCacheKey {
     int profile_height = 0;
     int profile_width = 0;
     bool tf32_disabled = true;
+    // P4: provenance contract version the cache was produced under.
+    int contract_version = kDeliveryContractVersion;
     int schema_version = kEngineCacheSchemaVersion;
+};
+
+// P4 provenance sidecar (converter <model>.meta.json) records. Shapes/dtypes are
+// kept as recorded in the JSON so they can be compared with the actual engine IO
+// at load time instead of being guessed from the file name.
+struct SidecarTensor {
+    std::string name;
+    std::vector<int64_t> shape;
+    std::string dtype;
+};
+
+struct SidecarProvenance {
+    bool found = false;        // false = no sidecar (legacy artifact)
+    std::string path;          // resolved sidecar path
+    int contract_version = 0;  // 0 = legacy sidecar without contract_version
+    std::string model_sha256;  // SHA256 recomputed from the model bytes
+    std::string input_name;
+    std::vector<int64_t> input_shape;
+    std::string input_dtype;
+    std::vector<SidecarTensor> outputs;
+};
+
+// P4: what load() asks of a sidecar. height/width are the requested static
+// profile size (0 = unknown); they are only enforced for ONNX source sidecars,
+// whose recorded input shape must match the requested build profile.
+struct SidecarRequest {
+    Precision requested_precision = Precision::FP32;
+    bool tf32_off = true;
+    int height = 0;
+    int width = 0;
 };
 
 struct Binding {
@@ -84,9 +126,14 @@ public:
     TrtEngine();
     ~TrtEngine();
 
+    // P4: tf32_off is the deployment policy request (default true). It is
+    // cross-checked against the provenance sidecar and encoded in the cache
+    // identity; TensorRT itself is only asked to clear kTF32 when a new engine
+    // is built from ONNX.
     bool load(const std::string& modelPath, Precision precision = Precision::FP16,
               int dynamic_input_height = minSupportedSpatialSize(),
-              int dynamic_input_width = minSupportedSpatialSize());
+              int dynamic_input_width = minSupportedSpatialSize(),
+              bool tf32_off = true);
 
     // Configure the active NCHW input size for a dynamic engine before creating a pipeline.
     bool setInputShape(int height, int width);
@@ -101,6 +148,30 @@ public:
     // typed and follows the ONNX tensor dtypes).
     static std::filesystem::path getEngineCachePath(const std::filesystem::path& onnxPath,
                                                     const EngineCacheKey& key);
+
+    // P4: sidecar path resolution. Primary naming removes the ".engine"
+    // extension and appends ".meta.json" (x.engine -> x.meta.json), matching the
+    // converter default. Legacy naming (x.engine + ".meta.json", i.e.
+    // x.engine.meta.json) is still honoured but reported as a WARNING.
+    static std::filesystem::path getEngineSidecarPath(const std::filesystem::path& enginePath);
+    static std::vector<std::filesystem::path>
+    getEngineSidecarCandidates(const std::filesystem::path& enginePath);
+
+    // P4: validate the provenance sidecar before an engine/ONNX is trusted.
+    // Returns false on a hard provenance failure (bad engine SHA256, contract
+    // version, precision/TF32 mismatch or IO mismatch). When no sidecar exists
+    // it returns true (legacy artifact) unless LMR_STRICT_SIDECAR=1 is set.
+    static bool validateSourceSidecar(const std::string& sourcePath,
+                                      const SidecarRequest& request,
+                                      SidecarProvenance& provenance,
+                                      std::string& error);
+
+    // P4: lowercase SHA256 of a model file (provenance only, not security).
+    static std::string sha256FileHex(const std::string& path);
+
+    // Provenance of the most recent successful load() (found=false when the
+    // artifact was loaded as a legacy engine without a sidecar).
+    const SidecarProvenance& lastSidecar() const;
 
     // 20261014 Aux Streams 对照实验：离线把 ONNX 构建成引擎文件。
     //
@@ -179,6 +250,8 @@ private:
     // P3.4b: classify the loaded engine against the delivery contract; fills
     // contract_/last_error_ and rejects raw-only or malformed engines.
     bool validateLoadedContract(Precision requested_precision);
+    // P4: cross-check the loaded engine IO against the provenance sidecar.
+    bool validateSidecarIo(const SidecarProvenance& provenance);
     // 解析 ONNX 并序列化引擎，只做“构建”这一半；调用方决定落到哪个路径。
     static std::unique_ptr<nvinfer1::IHostMemory>
     buildSerializedNetwork(const std::string& onnxPath, Precision precision,
@@ -206,6 +279,7 @@ private:
     int max_batch_size_;
     bool initialized_;
     EngineContract contract_;
+    SidecarProvenance sidecar_;
     std::string last_error_;
 };
 
